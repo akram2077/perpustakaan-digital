@@ -1,0 +1,82 @@
+<?php
+
+use App\Http\Controllers\AnggotaPortalController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\AuthorController;
+use App\Http\Controllers\BerkasDigitalController;
+use App\Http\Controllers\BookController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DendaController;
+use App\Http\Controllers\ExemplarBookController;
+use App\Http\Controllers\KatalogController;
+use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\MemberController;
+use App\Http\Controllers\PeminjamanController;
+use App\Http\Controllers\PengembalianController;
+use App\Http\Controllers\PublisherController;
+use App\Http\Controllers\RakBookController;
+use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Route;
+
+// Redirect halaman awal sesuai role pengguna
+Route::get('/', function () {
+    if (!auth()->check()) {
+        return redirect()->route('login');
+    }
+
+    return auth()->user()->isAnggota()
+        ? redirect()->route('katalog.index')
+        : redirect()->route('dashboard');
+});
+
+// Route Autentikasi (Hanya untuk tamu / belum login)
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
+    Route::post('/login', [LoginController::class, 'login'])->name('login.post');
+});
+
+// Route Terproteksi (Wajib Login - Semua Role)
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+
+    // Dashboard (Jika anggota mengakses, otomatis diarahkan ke katalog)
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Katalog Buku & Baca/Unduh E-Book (Semua Role)
+    Route::get('/katalog', [KatalogController::class, 'index'])->name('katalog.index');
+    Route::get('/katalog/{book}', [KatalogController::class, 'show'])->name('katalog.show');
+    Route::get('/berkas-digital/{berkasDigital}/read', [BerkasDigitalController::class, 'read'])
+        ->name('berkas-digital.read');
+    Route::get('/berkas-digital/{berkasDigital}/download', [BerkasDigitalController::class, 'download'])
+        ->name('berkas-digital.download');
+
+    // Portal Khusus Anggota
+    Route::middleware('role:anggota')->group(function () {
+        Route::get('/riwayat-saya', [AnggotaPortalController::class, 'riwayat'])->name('anggota.riwayat');
+    });
+
+    // Route Master Data & Sirkulasi (Admin & Petugas)
+    Route::middleware('role:admin,petugas')->group(function () {
+        Route::resource('categories', CategoryController::class)->except(['show']);
+        Route::resource('authors', AuthorController::class)->except(['show']);
+        Route::resource('publishers', PublisherController::class)->except(['show']);
+        Route::resource('raks', RakBookController::class)->except(['show']);
+        Route::resource('books', BookController::class);
+        Route::resource('exemplars', ExemplarBookController::class)->except(['show']);
+        Route::resource('members', MemberController::class);
+        Route::resource('berkas-digital', BerkasDigitalController::class)->except(['show']);
+
+        // Transaksi Peminjaman, Pengembalian & Denda
+        Route::resource('peminjaman', PeminjamanController::class)->only(['index', 'create', 'store', 'show', 'destroy']);
+        Route::resource('pengembalian', PengembalianController::class)->only(['index', 'create', 'store', 'show']);
+        Route::get('/denda', [DendaController::class, 'index'])->name('denda.index');
+        Route::patch('/denda/{denda}/lunasi', [PengembalianController::class, 'lunasiDenda'])->name('denda.lunasi');
+    });
+
+    // Route Administrasi Sistem & Laporan (Khusus Admin)
+    Route::middleware('role:admin')->group(function () {
+        Route::resource('users', UserController::class)->except(['show']);
+        Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+    });
+});
