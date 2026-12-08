@@ -32,10 +32,14 @@ Route::get('/', function () {
 
 // Route Autentikasi (Hanya untuk tamu / belum login)
 Route::middleware('guest')->group(function () {
+    // Halaman Login Khusus Anggota (Utama)
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'login'])->name('login.post');
-});
 
+    // Halaman Login Khusus Petugas & Admin
+    Route::get('/login/staff', [LoginController::class, 'showStaffLoginForm'])->name('login.staff');
+    Route::post('/login/staff', [LoginController::class, 'loginStaff'])->name('login.staff.post');
+});
 // Route Terproteksi (Wajib Login - Semua Role)
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
