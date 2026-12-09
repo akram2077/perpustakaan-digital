@@ -102,7 +102,7 @@
                                     </a>
                                     <form action="{{ route('berkas-digital.destroy', $berkas) }}"
                                           method="POST"
-                                          onsubmit="return confirm('Yakin ingin menghapus berkas digital ini?');">
+                                          class="form-delete" data-confirm="Yakin ingin menghapus berkas digital ini?');">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Berkas">

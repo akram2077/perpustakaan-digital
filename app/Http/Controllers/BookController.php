@@ -19,7 +19,13 @@ class BookController extends Controller
         $categoryId = $request->input('category_id');
 
         $books = Book::with(['publisher', 'authors', 'categories'])
-            ->withCount(['exemplars', 'berkasDigital'])
+            ->withCount([
+                'exemplars',
+                'exemplars as available_exemplars_count' => function ($query) {
+                    $query->where('status', 'available');
+                },
+                'berkasDigital',
+            ])
             ->when($search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('title', 'like', "%{$search}%")

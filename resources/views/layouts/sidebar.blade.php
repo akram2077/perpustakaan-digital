@@ -125,7 +125,7 @@
                 </li>
             @endif
 
-            <!-- Administrasi Sistem (Khusus Admin) -->
+         <!-- Administrasi Sistem (Khusus Admin) -->
             @if($userRole === 'admin')
                 <li class="sidebar-heading">Administrasi Sistem</li>
                 <li class="nav-item">
@@ -140,6 +140,13 @@
                        class="nav-link {{ request()->routeIs('laporan.*') ? 'active' : '' }}">
                         <i class="bi bi-file-earmark-bar-graph"></i>
                         <span>Laporan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ Route::has('trash.index') ? route('trash.index') : '#' }}"
+                       class="nav-link {{ request()->routeIs('trash.*') ? 'active' : '' }}">
+                        <i class="bi bi-trash3"></i>
+                        <span>Data Terhapus</span>
                     </a>
                 </li>
             @endif

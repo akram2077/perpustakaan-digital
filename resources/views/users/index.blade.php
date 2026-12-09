@@ -114,7 +114,7 @@
                                     @if(auth()->id() !== $user->id)
                                         <form action="{{ route('users.destroy', $user) }}"
                                               method="POST"
-                                              onsubmit="return confirm('Yakin ingin menghapus pengguna {{ $user->nama_lengkap }}?');">
+                                              class="form-delete" data-confirm="Yakin ingin menghapus pengguna {{ $user->nama_lengkap }}?');">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Pengguna">

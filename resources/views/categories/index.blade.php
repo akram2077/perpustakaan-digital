@@ -61,7 +61,7 @@
                                     </a>
                                     <form action="{{ route('categories.destroy', $category) }}"
                                           method="POST"
-                                          onsubmit="return confirm('Yakin ingin menghapus kategori {{ $category->nama_kategori }}?');">
+                                          class="form-delete" data-confirm="Yakin ingin menghapus kategori {{ $category->nama_kategori }}?');">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Kategori">

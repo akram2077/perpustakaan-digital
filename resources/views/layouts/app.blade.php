@@ -180,9 +180,6 @@
         <!-- Content -->
         <main class="content-area">
             <div class="container-fluid px-0">
-                <!-- Flash Messages & Validation Alerts -->
-                @include('layouts.alerts')
-
                 <!-- Page Content -->
                 @yield('content')
             </div>
@@ -216,6 +213,10 @@
             }
         });
     </script>
+
+    <!-- SweetAlert2 Global Notification & Delete Confirmation -->
+    @include('partials.sweetalert')
+
     @stack('scripts')
 </body>
 </html>

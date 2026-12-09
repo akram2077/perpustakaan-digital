@@ -61,7 +61,7 @@
                                     </a>
                                     <form action="{{ route('authors.destroy', $author) }}"
                                           method="POST"
-                                          onsubmit="return confirm('Yakin ingin menghapus penulis {{ $author->nama_penulis }}?');">
+                                          class="form-delete" data-confirm="Yakin ingin menghapus penulis {{ $author->nama_penulis }}?');">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Penulis">

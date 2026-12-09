@@ -61,7 +61,7 @@
                                     </a>
                                     <form action="{{ route('publishers.destroy', $publisher) }}"
                                           method="POST"
-                                          onsubmit="return confirm('Yakin ingin menghapus penerbit {{ $publisher->nama_penerbit }}?');">
+                                          class="form-delete" data-confirm="Yakin ingin menghapus penerbit {{ $publisher->nama_penerbit }}?');">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Penerbit">

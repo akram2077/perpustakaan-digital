@@ -69,7 +69,7 @@
                                     </a>
                                     <form action="{{ route('raks.destroy', $rak) }}"
                                           method="POST"
-                                          onsubmit="return confirm('Yakin ingin menghapus rak {{ $rak->kode_rak }} - {{ $rak->nama_rak }}?');">
+                                          class="form-delete" data-confirm="Yakin ingin menghapus rak {{ $rak->kode_rak }} - {{ $rak->nama_rak }}?');">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Rak">

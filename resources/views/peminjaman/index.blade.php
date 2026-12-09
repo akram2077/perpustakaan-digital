@@ -120,7 +120,7 @@
                                     @if($trx->status === 'aktif')
                                         <form action="{{ route('peminjaman.destroy', $trx) }}"
                                               method="POST"
-                                              onsubmit="return confirm('Batalkan transaksi {{ $trx->kode_peminjaman }}? Stok eksemplar akan dikembalikan ke tersedia.');">
+                                              class="form-delete" data-confirm="Batalkan transaksi {{ $trx->kode_peminjaman }}? Stok eksemplar akan dikembalikan ke tersedia.');">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-outline-danger" title="Batalkan Peminjaman">

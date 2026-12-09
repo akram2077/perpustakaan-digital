@@ -16,16 +16,21 @@ use App\Http\Controllers\PeminjamanController;
 use App\Http\Controllers\PengembalianController;
 use App\Http\Controllers\PublisherController;
 use App\Http\Controllers\RakBookController;
+use App\Http\Controllers\TrashController;
 use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 // Redirect halaman awal sesuai role pengguna
 Route::get('/', function () {
-    if (!auth()->check()) {
+    if (!Auth::check()) {
         return redirect()->route('login');
     }
 
-    return auth()->user()->isAnggota()
+    /** @var \App\Models\User $user */
+    $user = Auth::user();
+
+    return $user->isAnggota()
         ? redirect()->route('katalog.index')
         : redirect()->route('dashboard');
 });
@@ -40,6 +45,7 @@ Route::middleware('guest')->group(function () {
     Route::get('/login/staff', [LoginController::class, 'showStaffLoginForm'])->name('login.staff');
     Route::post('/login/staff', [LoginController::class, 'loginStaff'])->name('login.staff.post');
 });
+
 // Route Terproteksi (Wajib Login - Semua Role)
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
@@ -82,5 +88,13 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin')->group(function () {
         Route::resource('users', UserController::class)->except(['show']);
         Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+
+        // Manajemen Data Terhapus (Soft Delete / Recycle Bin)
+        Route::prefix('trash')->name('trash.')->group(function () {
+            Route::get('/', [TrashController::class, 'index'])->name('index');
+            Route::post('/{module}/{id}/restore', [TrashController::class, 'restore'])->name('restore');
+            Route::post('/{module}/restore-all', [TrashController::class, 'restoreAll'])->name('restore-all');
+            Route::delete('/{module}/{id}/force-delete', [TrashController::class, 'forceDelete'])->name('force-delete');
+        });
     });
 });

@@ -96,8 +96,8 @@
                                 <small class="text-muted">Tahun: {{ $book->publication_year ?: '-' }}</small>
                             </td>
                             <td class="text-center">
-                                <span class="badge {{ $book->stok_tersedia > 0 ? 'bg-success' : 'bg-secondary' }}">
-                                    {{ $book->stok_tersedia }} / {{ $book->total_stok }}
+                                <span class="badge {{ $book->available_exemplars_count > 0 ? 'bg-success' : 'bg-secondary' }}">
+                                    {{ $book->available_exemplars_count }} / {{ $book->exemplars_count }}
                                 </span>
                                 <div class="small text-muted mt-1">Tersedia</div>
                             </td>
@@ -124,7 +124,8 @@
                                     </a>
                                     <form action="{{ route('books.destroy', $book) }}"
                                           method="POST"
-                                          onsubmit="return confirm('Yakin ingin menghapus buku {{ $book->title }}?');">
+                                          class="form-delete"
+                                          data-confirm="Yakin ingin menghapus buku {{ $book->title }}?">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Buku">

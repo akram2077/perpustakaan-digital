@@ -98,7 +98,7 @@
                                     </a>
                                     <form action="{{ route('members.destroy', $member) }}"
                                           method="POST"
-                                          onsubmit="return confirm('Yakin ingin menghapus anggota {{ $member->user->nama_lengkap ?? $member->no_kartu_anggota }}?');">
+                                          class="form-delete" data-confirm="Yakin ingin menghapus anggota {{ $member->user->nama_lengkap ?? $member->no_kartu_anggota }}?');">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Anggota">
