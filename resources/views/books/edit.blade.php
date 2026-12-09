@@ -202,6 +202,46 @@
                 </div>
             </div>
 
+            <!-- Pilihan Penulis -->
+<div class="mb-3">
+    <label for="authors" class="form-label">Penulis</label>
+    <select name="authors[]"
+            id="authors"
+            multiple
+            data-placeholder="Cari dan pilih penulis..."
+            class="form-select select-search @error('authors') is-invalid @enderror">
+        @foreach($authors as $author)
+            <option value="{{ $author->id }}"
+                {{ in_array($author->id, old('authors', $selectedAuthors ?? [])) ? 'selected' : '' }}>
+                {{ $author->nama_penulis }}
+            </option>
+        @endforeach
+    </select>
+    @error('authors')
+        <div class="invalid-feedback d-block">{{ $message }}</div>
+    @enderror
+</div>
+
+<!-- Pilihan Kategori -->
+<div class="mb-3">
+    <label for="categories" class="form-label">Kategori</label>
+    <select name="categories[]"
+            id="categories"
+            multiple
+            data-placeholder="Cari dan pilih kategori..."
+            class="form-select select-search @error('categories') is-invalid @enderror">
+        @foreach($categories as $category)
+            <option value="{{ $category->id }}"
+                {{ in_array($category->id, old('categories', $selectedCategories ?? [])) ? 'selected' : '' }}>
+                {{ $category->nama_kategori }}
+            </option>
+        @endforeach
+    </select>
+    @error('categories')
+        <div class="invalid-feedback d-block">{{ $message }}</div>
+    @enderror
+</div>
+
             <div class="d-flex justify-content-end gap-2 mt-4">
                 <a href="{{ route('books.index') }}" class="btn btn-light border">Batal</a>
                 <button type="submit" class="btn btn-primary">
