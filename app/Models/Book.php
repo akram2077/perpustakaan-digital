@@ -30,10 +30,16 @@ class Book extends Model
     {
         return [
             'jumlah_halaman' => 'integer',
-            'total_stok' => 'integer',
-            'stok_tersedia' => 'integer',
+            'total_stok'     => 'integer',
+            'stok_tersedia'  => 'integer',
         ];
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
 
     public function publisher()
     {
@@ -43,15 +49,15 @@ class Book extends Model
     public function authors()
     {
         return $this->belongsToMany(Author::class, 'book_authors', 'book_id', 'author_id')
-                    ->withTimestamps()
-                    ->wherePivotNull('deleted_at');
+            ->withTimestamps()
+            ->wherePivotNull('deleted_at');
     }
 
     public function categories()
     {
         return $this->belongsToMany(Category::class, 'book_categories', 'book_id', 'category_id')
-                    ->withTimestamps()
-                    ->wherePivotNull('deleted_at');
+            ->withTimestamps()
+            ->wherePivotNull('deleted_at');
     }
 
     public function berkasDigital()
@@ -62,5 +68,37 @@ class Book extends Model
     public function exemplars()
     {
         return $this->hasMany(ExemplarBook::class, 'book_id');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Accessors
+    |--------------------------------------------------------------------------
+    */
+
+    public function getStokTersediaAttribute($value): int
+    {
+        if (array_key_exists('available_exemplars_count', $this->attributes)) {
+            return (int) $this->attributes['available_exemplars_count'];
+        }
+
+        if ($this->relationLoaded('exemplars')) {
+            return $this->exemplars->whereIn('status', ['available', 'tersedia'])->count();
+        }
+
+        return $this->exemplars()->whereIn('status', ['available', 'tersedia'])->count();
+    }
+
+    public function getTotalStokAttribute($value): int
+    {
+        if (array_key_exists('exemplars_count', $this->attributes)) {
+            return (int) $this->attributes['exemplars_count'];
+        }
+
+        if ($this->relationLoaded('exemplars')) {
+            return $this->exemplars->count();
+        }
+
+        return $this->exemplars()->count();
     }
 }

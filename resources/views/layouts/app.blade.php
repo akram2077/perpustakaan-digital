@@ -221,6 +221,33 @@
         });
     });
 </script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Nonaktifkan validasi bawaan browser di semua form
+        document.querySelectorAll('form').forEach(function (form) {
+            form.setAttribute('novalidate', true);
+
+            // Cegah spam klik tombol Simpan pada semua form (kecuali form hapus SweetAlert)
+            if (!form.classList.contains('form-delete') && form.method.toUpperCase() !== 'GET') {
+                form.addEventListener('submit', function (e) {
+                    if (form.dataset.submitting === 'true') {
+                        e.preventDefault();
+                        return;
+                    }
+
+                    form.dataset.submitting = 'true';
+
+                    form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {
+                        btn.disabled = true;
+                        if (btn.tagName === 'BUTTON') {
+                            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Menyimpan...';
+                        }
+                    });
+                });
+            }
+        });
+    });
+</script>
     <!-- SweetAlert2 Global Notification & Delete Confirmation -->
     @include('partials.sweetalert')
     @stack('scripts')

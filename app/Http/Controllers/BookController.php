@@ -122,18 +122,20 @@ class BookController extends Controller
             ->with('success', 'Data buku berhasil ditambahkan. Silakan tambahkan eksemplar fisik atau berkas digital.');
     }
 
-    public function show(Book $book)
-    {
-        $book->load([
-            'publisher',
-            'authors',
-            'categories',
-            'exemplars.rak',
-            'berkasDigital',
-        ]);
+   public function show(Book $book)
+{
+    $book->load([
+        'publisher',
+        'authors',
+        'categories',
+        'exemplars.rak',
+        'berkasDigital',
+    ]);
 
-        return view('books.show', compact('book'));
-    }
+    $raks = \App\Models\RakBook::orderBy('kode_rak')->get();
+
+    return view('books.show', compact('book', 'raks'));
+}
 
     public function edit(Book $book)
     {
@@ -154,6 +156,7 @@ class BookController extends Controller
             'selectedCategories'
         ));
     }
+    
 
     public function update(Request $request, Book $book)
     {

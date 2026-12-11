@@ -1,5 +1,8 @@
 @extends(auth()->user()->isAnggota() ? 'layouts.member' : 'layouts.app')
 
+@section('title', 'Katalog Buku')
+@section('page-icon', 'bi-collection')
+@section('page-title', 'Katalog Buku')
 
 @push('styles')
 <style>
@@ -159,6 +162,7 @@
 @section('content')
 @php
     $isAnggota = auth()->user()->isAnggota();
+    $filter = $filter ?? request('filter');
     $isFiltering = !empty($search) || !empty($categoryId) || !empty($filter);
     $featuredList = $featuredBooks ?? $books->take(4);
 @endphp
@@ -261,12 +265,16 @@
 
         <!-- Filter Bar Ringkas -->
         <form action="{{ route('katalog.index') }}" method="GET" class="d-flex flex-wrap gap-2">
-            <input type="text"
-                   name="search"
-                   class="form-control form-control-sm"
-                   style="width: 210px;"
-                   placeholder="Cari judul / penulis / ISBN..."
-                   value="{{ $search ?? '' }}">
+            <div class="input-group input-group-sm" style="width: 245px;">
+                <input type="text"
+                       name="search"
+                       class="form-control"
+                       placeholder="Cari judul / penulis / ISBN..."
+                       value="{{ $search ?? '' }}">
+                <button type="submit" class="btn btn-outline-secondary" title="Cari">
+                    <i class="bi bi-search"></i>
+                </button>
+            </div>
 
             <select name="category_id" class="form-select form-select-sm" style="width: 175px;" onchange="this.form.submit()">
                 <option value="">Semua Kategori</option>

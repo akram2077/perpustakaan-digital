@@ -7,7 +7,6 @@ use App\Models\ExemplarBook;
 use App\Models\RakBook;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class ExemplarBookController extends Controller
 {
@@ -102,7 +101,6 @@ class ExemplarBookController extends Controller
             return $inputStatus;
         }
 
-        // Ambil daftar nilai enum dari definisi kolom
         preg_match_all("/'([^']+)'/", $type, $matches);
         $allowedEnums = $matches[1] ?? [];
 
@@ -110,7 +108,6 @@ class ExemplarBookController extends Controller
             return $inputStatus;
         }
 
-        // Pemetaan otomatis jika database menggunakan istilah Bahasa Indonesia
         $map = [
             'available'   => ['tersedia', 'ada', 'baik', 'aktif'],
             'maintenance' => ['perawatan', 'rusak', 'perbaikan', 'maintenance'],
@@ -278,7 +275,7 @@ class ExemplarBookController extends Controller
         $kodeAkhir = end($kodeList);
 
         return redirect()
-            ->route('exemplars.index')
+            ->route('books.show', $validated['book_id'])
             ->with('success', "Berhasil menambahkan {$jumlah} eksemplar ({$kodeAwal} s/d {$kodeAkhir}).");
     }
 
@@ -330,16 +327,17 @@ class ExemplarBookController extends Controller
         $exemplar->update($dataUpdate);
 
         return redirect()
-            ->route('exemplars.index')
+            ->route('books.show', $validated['book_id'])
             ->with('success', 'Data eksemplar berhasil diperbarui.');
     }
 
     public function destroy(ExemplarBook $exemplar)
     {
+        $bookId = $exemplar->book_id;
         $exemplar->delete();
 
         return redirect()
-            ->route('exemplars.index')
+            ->route('books.show', $bookId)
             ->with('success', 'Eksemplar buku berhasil dihapus.');
     }
 }

@@ -10,21 +10,24 @@ class KatalogController extends Controller
 {
     public function index(Request $request)
     {
-        $search     = $request->input('search');
+        $search = $request->input('search');
         $categoryId = $request->input('category_id');
-        $filter     = $request->input('filter'); // 'tersedia' | 'ebook'
+        $type = $request->input('type');
 
-        $books = Book::with(['publisher', 'authors', 'categories'])
-            ->withCount('berkasDigital')
+        $books = Book::with(['authors', 'publisher', 'categories'])
+            ->withCount([
+                'exemplars',
+                'exemplars as available_exemplars_count' => function ($query) {
+                    $query->whereIn('status', ['available', 'tersedia']);
+                },
+                'berkasDigital',
+            ])
             ->when($search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('title', 'like', "%{$search}%")
                       ->orWhere('isbn', 'like', "%{$search}%")
                       ->orWhereHas('authors', function ($qa) use ($search) {
                           $qa->where('nama_penulis', 'like', "%{$search}%");
-                      })
-                      ->orWhereHas('publisher', function ($qp) use ($search) {
-                          $qp->where('nama_penerbit', 'like', "%{$search}%");
                       });
                 });
             })
@@ -33,43 +36,30 @@ class KatalogController extends Controller
                     $qc->where('categories.id', $categoryId);
                 });
             })
-            ->when($filter === 'tersedia', function ($query) {
-                $query->where('stok_tersedia', '>', 0);
+            ->when($type === 'fisik', function ($query) {
+                $query->has('exemplars');
             })
-            ->when($filter === 'ebook', function ($query) {
+            ->when($type === 'digital', function ($query) {
                 $query->has('berkasDigital');
             })
-            ->orderByDesc('created_at')
+            ->latest()
             ->paginate(12)
             ->withQueryString();
 
-        $categories = Category::withCount('books')->orderBy('nama_kategori')->get();
+        $categories = Category::orderBy('nama_kategori')->get();
 
-        // Buku unggulan untuk Hero Banner di halaman depan Anggota
-        $featuredBooks = Book::with('authors')
-            ->latest()
-            ->take(4)
-            ->get();
-
-        return view('katalog.index', compact(
-            'books',
-            'categories',
-            'featuredBooks',
-            'search',
-            'categoryId',
-            'filter'
-        ));
+        return view('katalog.index', compact('books', 'categories', 'search', 'categoryId', 'type'));
     }
 
     public function show(Book $book)
     {
-        $book->load([
-            'publisher',
-            'authors',
-            'categories',
-            'exemplars.rak',
-            'berkasDigital',
-        ]);
+        $book->load(['authors', 'publisher', 'categories', 'exemplars.rak', 'berkasDigital'])
+             ->loadCount([
+                 'exemplars',
+                 'exemplars as available_exemplars_count' => function ($query) {
+                     $query->whereIn('status', ['available', 'tersedia']);
+                 },
+             ]);
 
         return view('katalog.show', compact('book'));
     }

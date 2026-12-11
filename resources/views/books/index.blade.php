@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Manajemen Buku')
+@section('page-icon', 'bi-book')
 @section('page-title', 'Manajemen Data Buku')
 
 @section('content')
@@ -53,7 +54,7 @@
                         <th>Penerbit &amp; Tahun</th>
                         <th class="text-center" style="width: 130px;">Stok Fisik</th>
                         <th class="text-center" style="width: 110px;">Digital</th>
-                        <th class="text-end pe-3" style="width: 165px;">Aksi</th>
+                        <th class="text-end pe-3" style="width: 230px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -112,6 +113,16 @@
                             </td>
                             <td class="text-end pe-3">
                                 <div class="d-inline-flex gap-1">
+                                    <a href="{{ route('books.show', [$book, 'add_exemplar' => 1]) }}"
+                                       class="btn btn-sm btn-outline-success"
+                                       title="Tambah Eksemplar">
+                                        <i class="bi bi-plus-square"></i>
+                                    </a>
+                                    <a href="{{ route('books.show', [$book, 'add_digital' => 1]) }}"
+                                       class="btn btn-sm btn-outline-primary"
+                                       title="Unggah Berkas Digital">
+                                        <i class="bi bi-cloud-upload"></i>
+                                    </a>
                                     <a href="{{ route('books.show', $book) }}"
                                        class="btn btn-sm btn-outline-info"
                                        title="Detail Buku">

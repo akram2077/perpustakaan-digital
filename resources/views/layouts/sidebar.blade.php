@@ -50,20 +50,7 @@
                         <span>Data Buku</span>
                     </a>
                 </li>
-                <li class="nav-item">
-                    <a href="{{ Route::has('exemplars.index') ? route('exemplars.index') : '#' }}"
-                       class="nav-link {{ request()->routeIs('exemplars.*') ? 'active' : '' }}">
-                        <i class="bi bi-upc-scan"></i>
-                        <span>Eksemplar Buku</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="{{ Route::has('berkas-digital.index') ? route('berkas-digital.index') : '#' }}"
-                       class="nav-link {{ request()->routeIs('berkas-digital.*') ? 'active' : '' }}">
-                        <i class="bi bi-file-earmark-pdf"></i>
-                        <span>Berkas Digital</span>
-                    </a>
-                </li>
+              
                 <li class="nav-item">
                     <a href="{{ Route::has('categories.index') ? route('categories.index') : '#' }}"
                        class="nav-link {{ request()->routeIs('categories.*') ? 'active' : '' }}">
