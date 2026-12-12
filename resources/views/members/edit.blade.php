@@ -90,18 +90,17 @@
                     <h6 class="fw-bold text-primary text-uppercase small mb-3">2. Profil Keanggotaan Perpustakaan</h6>
                     <div class="row g-3 mb-4">
                         <div class="col-md-4">
-                            <label for="no_kartu_anggota" class="form-label fw-medium">No Kartu Anggota <span class="text-danger">*</span></label>
-                            <input type="text"
-                                   class="form-control font-monospace @error('no_kartu_anggota') is-invalid @enderror"
-                                   id="no_kartu_anggota"
-                                   name="no_kartu_anggota"
-                                   value="{{ old('no_kartu_anggota', $member->no_kartu_anggota) }}"
-                                   maxlength="30"
-                                   required>
-                            @error('no_kartu_anggota')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
+    <label for="nomor_kartu" class="form-label fw-medium">
+        No Kartu Anggota <span class="text-danger">*</span>
+    </label>
+    <input type="text"
+           id="nomor_kartu"
+           name="nomor_kartu"
+           class="form-control bg-light fw-semibold text-muted"
+           value="{{ $member->nomor_kartu ?? $anggota->nomor_kartu }}"
+           readonly>
+    <div class="form-text">No kartu anggota bersifat permanen.</div>
+</div>
 
                         <div class="col-md-4">
                             <label for="no_telepon" class="form-label fw-medium">No Telepon / WA</label>

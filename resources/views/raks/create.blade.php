@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Tambah Rak Buku')
+@section('page-icon', 'bi-bookshelf')
 @section('page-title', 'Tambah Rak Buku')
 
 @section('content')
@@ -14,7 +15,7 @@
                 </a>
             </div>
             <div class="card-body p-4">
-                <form action="{{ route('raks.store') }}" method="POST">
+                <form action="{{ route('raks.store') }}" method="POST" novalidate>
                     @csrf
 
                     <div class="row g-3 mb-3">
@@ -23,18 +24,12 @@
                                 Kode Rak <span class="text-danger">*</span>
                             </label>
                             <input type="text"
-                                   class="form-control @error('kode_rak') is-invalid @enderror"
                                    id="kode_rak"
                                    name="kode_rak"
-                                   value="{{ old('kode_rak') }}"
-                                   maxlength="50"
-                                   placeholder="Contoh: RAK-A01"
-                                   required
-                                   autofocus>
-                            <div class="form-text">Maksimal 50 karakter &amp; unik.</div>
-                            @error('kode_rak')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                                   class="form-control bg-light fw-semibold text-primary"
+                                   value="{{ $nextKodeRak ?? \App\Models\RakBook::generateNextCode() }}"
+                                   readonly>
+                            <div class="form-text">Otomatis &amp; tidak dapat diubah.</div>
                         </div>
 
                         <div class="col-md-7">

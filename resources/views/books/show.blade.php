@@ -9,9 +9,8 @@
     $totalEksemplar = $book->exemplars->count();
     $tersediaEksemplar = $book->exemplars->whereIn('status', ['available', 'tersedia'])->count();
     $raks = $raks ?? \App\Models\RakBook::orderBy('kode_rak')->get();
-    $defaultStartNumber = $defaultStartNumber ?? ((\App\Models\ExemplarBook::withTrashed()->max('id') ?? 0) + 1);
+    $defaultStartNumber = $defaultStartNumber ?? \App\Models\ExemplarBook::getNextStartNumber('EKS');
 @endphp
-
 <!-- Informasi Bibliografi -->
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
@@ -241,7 +240,7 @@
             <i class="bi bi-file-earmark-pdf me-2 text-danger"></i>Daftar Berkas Digital / E-Book ({{ $book->berkasDigital->count() }})
         </h6>
         <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalTambahDigital">
-            <i class="bi bi-cloud-upload me-1"></i>Unggah Berkas Digital
+            <i class="bi bi-cloud-upload me-1"></i>Unggah / Tambah Link
         </button>
     </div>
     <div class="card-body p-0">
@@ -250,7 +249,7 @@
                 <thead class="table-light">
                     <tr>
                         <th class="ps-3" style="width: 60px;">No</th>
-                        <th>Lokasi Berkas</th>
+                        <th>Lokasi Berkas / URL</th>
                         <th>Format</th>
                         <th>Ukuran</th>
                         <th>Diunggah Pada</th>
@@ -261,43 +260,60 @@
                     @forelse($book->berkasDigital as $idx => $berkas)
                         @php
                             $filePath = $berkas->file_path ?? $berkas->lokasi_berkas ?? $berkas->path_file ?? '';
-                            $fileFormat = strtoupper($berkas->format ?? pathinfo($filePath, PATHINFO_EXTENSION) ?: 'PDF');
-                            $fileSize = $berkas->ukuran_file ?? $berkas->file_size ?? '-';
-                            if (is_numeric($fileSize)) {
-                                $fileSize = $fileSize >= 1048576
+                            $isExternalUrl = \Illuminate\Support\Str::startsWith($filePath, ['http://', 'https://']);
+                            $fileUrl = $isExternalUrl ? $filePath : ($filePath ? asset('storage/' . $filePath) : '');
+                            $fileFormat = strtoupper($berkas->format ?? ($isExternalUrl ? 'URL' : (pathinfo($filePath, PATHINFO_EXTENSION) ?: 'PDF')));
+                            $fileSize = $berkas->ukuran_file ?? $berkas->file_size ?? null;
+
+                            if ($isExternalUrl) {
+                                $displaySize = 'Tautan Eksternal';
+                            } elseif (is_numeric($fileSize) && $fileSize > 0) {
+                                $displaySize = $fileSize >= 1048576
                                     ? number_format($fileSize / 1048576, 2) . ' MB'
                                     : number_format($fileSize / 1024, 0) . ' KB';
+                            } else {
+                                $displaySize = '-';
                             }
                         @endphp
                         <tr>
                             <td class="ps-3">{{ $idx + 1 }}</td>
                             <td>
-                                <span class="font-monospace small text-dark">{{ basename($filePath) ?: '-' }}</span>
+                                @if($isExternalUrl)
+                                    <a href="{{ $fileUrl }}" target="_blank" class="text-decoration-none small font-monospace">
+                                        <i class="bi bi-link-45deg me-1"></i>{{ \Illuminate\Support\Str::limit($filePath, 48) }}
+                                    </a>
+                                @else
+                                    <span class="font-monospace small text-dark">{{ basename($filePath) ?: '-' }}</span>
+                                @endif
                             </td>
                             <td>
-                                <span class="badge bg-light text-dark border">{{ $fileFormat }}</span>
+                                <span class="badge {{ $isExternalUrl ? 'bg-info-subtle text-info border border-info-subtle' : 'bg-light text-dark border' }}">
+                                    {{ $fileFormat }}
+                                </span>
                             </td>
-                            <td>{{ $fileSize }}</td>
+                            <td><small class="text-muted">{{ $displaySize }}</small></td>
                             <td>{{ $berkas->created_at ? $berkas->created_at->format('d/m/Y H:i') : '-' }}</td>
                             <td class="text-end pe-3">
                                 <div class="d-inline-flex gap-1">
-                                    @if($filePath)
-                                        <a href="{{ asset('storage/' . $filePath) }}"
+                                    @if($fileUrl)
+                                        <a href="{{ $fileUrl }}"
                                            target="_blank"
                                            class="btn btn-sm btn-outline-primary"
-                                           title="Baca E-Book">
-                                            <i class="bi bi-book"></i>
+                                           title="Buka / Baca E-Book">
+                                            <i class="bi {{ $isExternalUrl ? 'bi-box-arrow-up-right' : 'bi-book' }}"></i>
                                         </a>
-                                        <a href="{{ asset('storage/' . $filePath) }}"
-                                           download
-                                           class="btn btn-sm btn-outline-success"
-                                           title="Unduh Berkas">
-                                            <i class="bi bi-download"></i>
-                                        </a>
+                                        @if(!$isExternalUrl)
+                                            <a href="{{ $fileUrl }}"
+                                               download
+                                               class="btn btn-sm btn-outline-success"
+                                               title="Unduh Berkas">
+                                                <i class="bi bi-download"></i>
+                                            </a>
+                                        @endif
                                     @endif
                                     <button type="button"
                                             class="btn btn-sm btn-outline-warning"
-                                            title="Ganti Berkas"
+                                            title="Edit Berkas"
                                             data-bs-toggle="modal"
                                             data-bs-target="#modalEditDigital{{ $berkas->id }}">
                                         <i class="bi bi-pencil-square"></i>
@@ -334,15 +350,25 @@
                                     </div>
                                     <div class="modal-body">
                                         <div class="mb-3">
-                                            <label class="form-label">Ganti File E-Book (PDF/EPUB)</label>
+                                            <label class="form-label">Ganti dengan Upload File (PDF / EPUB)</label>
                                             <input type="file"
                                                    name="file_berkas"
                                                    accept=".pdf,.epub"
                                                    class="form-control">
-                                            <div class="form-text">Kosongkan jika tidak ingin mengganti file saat ini ({{ basename($filePath) }}).</div>
                                         </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label">Atau Gunakan Tautan URL PDF</label>
+                                            <input type="url"
+                                                   name="url_berkas"
+                                                   class="form-control"
+                                                   value="{{ $isExternalUrl ? $filePath : '' }}"
+                                                   placeholder="https://contoh.com/dokumen.pdf">
+                                            <div class="form-text">Isi salah satu saja (File atau URL). Kosongkan keduanya jika tidak ingin mengubah sumber berkas.</div>
+                                        </div>
+
                                         <div class="mb-0">
-                                            <label class="form-label">Keterangan / Deskripsi (Opsional)</label>
+                                            <label class="form-label">Keterangan / Catatan (Opsional)</label>
                                             <input type="text"
                                                    name="keterangan"
                                                    class="form-control"
@@ -360,13 +386,95 @@
                     @empty
                         <tr>
                             <td colspan="6" class="text-center py-4 text-muted">
-                                Belum ada berkas digital (e-book) untuk buku ini. Klik <strong>Unggah Berkas Digital</strong> untuk menambahkan.
+                                Belum ada berkas digital (e-book) untuk buku ini. Klik <strong>Unggah / Tambah Link</strong> untuk menambahkan.
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
+    </div>
+</div>
+                     <!-- Modal Unggah / Tambah Berkas Digital -->
+<div class="modal fade" id="modalTambahDigital" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form action="{{ route('berkas-digital.store') }}"
+              method="POST"
+              enctype="multipart/form-data"
+              class="modal-content"
+              novalidate>
+            @csrf
+            <input type="hidden" name="book_id" value="{{ $book->id }}">
+
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Tambah Berkas Digital - {{ $book->title }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Pilihan Metode Input -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold d-block">Sumber Berkas Digital</label>
+                    <div class="btn-group w-100" role="group">
+                        <input type="radio" class="btn-check" name="sumber_digital" id="srcFile" value="file" {{ old('url_berkas') ? '' : 'checked' }}>
+                        <label class="btn btn-outline-primary" for="srcFile">
+                            <i class="bi bi-upload me-1"></i>Unggah File Lokal
+                        </label>
+
+                        <input type="radio" class="btn-check" name="sumber_digital" id="srcUrl" value="url" {{ old('url_berkas') ? 'checked' : '' }}>
+                        <label class="btn btn-outline-primary" for="srcUrl">
+                            <i class="bi bi-link-45deg me-1"></i>Tautan URL PDF
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Input File Lokal -->
+                <div class="mb-3 {{ old('url_berkas') ? 'd-none' : '' }}" id="groupFileBerkas">
+                    <label class="form-label">Pilih File E-Book (PDF / EPUB)</label>
+                    <input type="file"
+                           name="file_berkas"
+                           id="inputFileBerkas"
+                           accept=".pdf,.epub"
+                           class="form-control @error('file_berkas') is-invalid @enderror">
+                    <div class="form-text">Cocok untuk file ukuran kecil–sedang (maks. 50 MB).</div>
+                    @error('file_berkas')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <!-- Input Tautan URL -->
+                <div class="mb-3 {{ old('url_berkas') ? '' : 'd-none' }}" id="groupUrlBerkas">
+                    <label class="form-label">Tautan URL ke File PDF</label>
+                    <input type="url"
+                           name="url_berkas"
+                           id="inputUrlBerkas"
+                           class="form-control @error('url_berkas') is-invalid @enderror"
+                           value="{{ old('url_berkas') }}"
+                           placeholder="https://drive.google.com/file/d/... atau https://domain.com/buku.pdf">
+                    <div class="form-text">Direkomendasikan untuk file PDF berukuran besar agar hemat penyimpanan.</div>
+                    @error('url_berkas')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="mb-0">
+                    <label class="form-label">Keterangan / Catatan (Opsional)</label>
+                    <input type="text"
+                           name="keterangan"
+                           class="form-control @error('keterangan') is-invalid @enderror"
+                           value="{{ old('keterangan') }}"
+                           placeholder="Contoh: Versi Digital Resmi / Google Drive">
+                    @error('keterangan')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i>Simpan Berkas
+                </button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -544,4 +652,31 @@
         });
     </script>
 @endif
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const srcFile = document.getElementById('srcFile');
+        const srcUrl = document.getElementById('srcUrl');
+        const groupFile = document.getElementById('groupFileBerkas');
+        const groupUrl = document.getElementById('groupUrlBerkas');
+        const inputFile = document.getElementById('inputFileBerkas');
+        const inputUrl = document.getElementById('inputUrlBerkas');
+
+        function toggleDigitalSource() {
+            if (srcUrl && srcUrl.checked) {
+                groupFile.classList.add('d-none');
+                groupUrl.classList.remove('d-none');
+                if (inputFile) inputFile.value = '';
+            } else {
+                groupUrl.classList.add('d-none');
+                groupFile.classList.remove('d-none');
+                if (inputUrl) inputUrl.value = '';
+            }
+        }
+
+        if (srcFile && srcUrl) {
+            srcFile.addEventListener('change', toggleDigitalSource);
+            srcUrl.addEventListener('change', toggleDigitalSource);
+        }
+    });
+</script>
 @endsection

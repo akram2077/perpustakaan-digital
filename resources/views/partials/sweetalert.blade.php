@@ -86,7 +86,9 @@
         document.querySelectorAll('.form-delete').forEach(function (form) {
             form.addEventListener('submit', function (e) {
                 e.preventDefault();
-                const pesan = this.getAttribute('data-confirm') || 'Data yang dihapus tidak dapat dikembalikan!';
+
+                const rawPesan = this.getAttribute('data-confirm') || 'Data yang dihapus tidak dapat dikembalikan!';
+                const pesan = rawPesan.replace(/['"]?\);?\s*$/, '');
 
                 Swal.fire({
                     title: 'Apakah Anda yakin?',

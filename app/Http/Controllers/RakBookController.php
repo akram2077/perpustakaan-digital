@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\RakBook;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class RakBookController extends Controller
 {
@@ -20,7 +19,7 @@ class RakBookController extends Controller
                       ->orWhere('lokasi', 'like', "%{$search}%");
                 });
             })
-            ->orderBy('kode_rak', 'asc')
+            ->orderBy('kode_rak')
             ->paginate(10)
             ->withQueryString();
 
@@ -29,35 +28,36 @@ class RakBookController extends Controller
 
     public function create()
     {
-        return view('raks.create');
+        $nextKodeRak = RakBook::generateNextCode();
+
+        return view('raks.create', compact('nextKodeRak'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'kode_rak' => [
-                'required',
-                'string',
-                'max:50',
-                Rule::unique('rak_book', 'kode_rak')->whereNull('deleted_at'),
-            ],
-            'nama_rak'   => ['required', 'string', 'max:100'],
-            'lokasi'     => ['nullable', 'string', 'max:100'],
-            'keterangan' => ['nullable', 'string'],
+            'nama_rak'   => 'required|string|max:100',
+            'lokasi'     => 'nullable|string|max:100',
+            'keterangan' => 'nullable|string|max:500',
         ], [
-            'kode_rak.required' => 'Kode rak wajib diisi.',
-            'kode_rak.max'      => 'Kode rak maksimal 50 karakter.',
-            'kode_rak.unique'   => 'Kode rak tersebut sudah terdaftar.',
             'nama_rak.required' => 'Nama rak wajib diisi.',
             'nama_rak.max'      => 'Nama rak maksimal 100 karakter.',
-            'lokasi.max'        => 'Lokasi maksimal 100 karakter.',
+            'lokasi.max'        => 'Lokasi fisik maksimal 100 karakter.',
+            'keterangan.max'    => 'Keterangan maksimal 500 karakter.',
         ]);
+
+        $validated['kode_rak'] = RakBook::generateNextCode();
 
         RakBook::create($validated);
 
         return redirect()
             ->route('raks.index')
-            ->with('success', 'Data rak buku berhasil ditambahkan.');
+            ->with('success', 'Rak buku berhasil ditambahkan dengan kode ' . $validated['kode_rak'] . '.');
+    }
+
+    public function show(RakBook $rak)
+    {
+        return redirect()->route('raks.edit', $rak);
     }
 
     public function edit(RakBook $rak)
@@ -68,45 +68,36 @@ class RakBookController extends Controller
     public function update(Request $request, RakBook $rak)
     {
         $validated = $request->validate([
-            'kode_rak' => [
-                'required',
-                'string',
-                'max:50',
-                Rule::unique('rak_book', 'kode_rak')
-                    ->ignore($rak->id)
-                    ->whereNull('deleted_at'),
-            ],
-            'nama_rak'   => ['required', 'string', 'max:100'],
-            'lokasi'     => ['nullable', 'string', 'max:100'],
-            'keterangan' => ['nullable', 'string'],
+            'nama_rak'   => 'required|string|max:100',
+            'lokasi'     => 'nullable|string|max:100',
+            'keterangan' => 'nullable|string|max:500',
         ], [
-            'kode_rak.required' => 'Kode rak wajib diisi.',
-            'kode_rak.max'      => 'Kode rak maksimal 50 karakter.',
-            'kode_rak.unique'   => 'Kode rak tersebut sudah terdaftar.',
             'nama_rak.required' => 'Nama rak wajib diisi.',
             'nama_rak.max'      => 'Nama rak maksimal 100 karakter.',
-            'lokasi.max'        => 'Lokasi maksimal 100 karakter.',
+            'lokasi.max'        => 'Lokasi fisik maksimal 100 karakter.',
+            'keterangan.max'    => 'Keterangan maksimal 500 karakter.',
         ]);
 
+        // Kode rak dikunci agar tidak dapat diubah
         $rak->update($validated);
 
         return redirect()
             ->route('raks.index')
-            ->with('success', 'Data rak buku berhasil diperbarui.');
+            ->with('success', 'Data rak buku (' . $rak->kode_rak . ') berhasil diperbarui.');
     }
 
     public function destroy(RakBook $rak)
     {
-        if ($rak->exemplars()->count() > 0) {
+        if ($rak->exemplars()->exists()) {
             return redirect()
                 ->route('raks.index')
-                ->with('error', 'Rak buku tidak dapat dihapus karena masih menyimpan data eksemplar buku.');
+                ->with('error', 'Rak buku tidak dapat dihapus karena masih ditempati oleh eksemplar buku.');
         }
 
         $rak->delete();
 
         return redirect()
             ->route('raks.index')
-            ->with('success', 'Data rak buku berhasil dihapus.');
+            ->with('success', 'Rak buku berhasil dihapus.');
     }
 }

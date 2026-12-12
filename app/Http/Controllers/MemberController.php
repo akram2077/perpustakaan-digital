@@ -48,8 +48,7 @@ class MemberController extends Controller
 
     public function create()
     {
-        $lastId = (Member::withTrashed()->max('id') ?? 0) + 1;
-        $suggestedCardNumber = 'AGT-' . date('Y') . '-' . str_pad($lastId, 4, '0', STR_PAD_LEFT);
+        $suggestedCardNumber = $this->generateNextCardNumber();
 
         return view('members.create', compact('suggestedCardNumber'));
     }
@@ -66,12 +65,6 @@ class MemberController extends Controller
             ],
             'password'            => ['required', 'string', 'min:6', 'confirmed'],
             'status'              => ['required', Rule::in(['active', 'inactive', 'suspended'])],
-            'no_kartu_anggota'    => [
-                'required',
-                'string',
-                'max:30',
-                Rule::unique('members', 'no_kartu_anggota')->whereNull('deleted_at'),
-            ],
             'no_telepon'          => ['nullable', 'string', 'max:20'],
             'alamat'              => ['nullable', 'string'],
             'maksimal_peminjaman' => ['required', 'integer', 'min:1', 'max:20'],
@@ -85,17 +78,17 @@ class MemberController extends Controller
             'password.min'                 => 'Kata sandi minimal 6 karakter.',
             'password.confirmed'           => 'Konfirmasi kata sandi tidak cocok.',
             'status.required'              => 'Status akun wajib dipilih.',
-            'no_kartu_anggota.required'    => 'Nomor kartu anggota wajib diisi.',
-            'no_kartu_anggota.max'         => 'Nomor kartu anggota maksimal 30 karakter.',
-            'no_kartu_anggota.unique'      => 'Nomor kartu anggota sudah digunakan.',
             'no_telepon.max'               => 'Nomor telepon maksimal 20 karakter.',
             'maksimal_peminjaman.required' => 'Batas maksimal peminjaman wajib diisi.',
             'maksimal_peminjaman.min'      => 'Batas maksimal peminjaman minimal 1 buku.',
         ]);
 
         $roleAnggota = Role::firstOrCreate(['name_role' => 'anggota']);
+        $generatedCardNumber = null;
 
-        DB::transaction(function () use ($validated, $roleAnggota) {
+        DB::transaction(function () use ($validated, $roleAnggota, &$generatedCardNumber) {
+            $generatedCardNumber = $this->generateNextCardNumber();
+
             $user = User::create([
                 'role_id'      => $roleAnggota->id,
                 'nama_lengkap' => $validated['nama_lengkap'],
@@ -106,7 +99,7 @@ class MemberController extends Controller
 
             Member::create([
                 'user_id'             => $user->id,
-                'no_kartu_anggota'    => $validated['no_kartu_anggota'],
+                'no_kartu_anggota'    => $generatedCardNumber,
                 'no_telepon'          => $validated['no_telepon'] ?? null,
                 'alamat'              => $validated['alamat'] ?? null,
                 'maksimal_peminjaman' => $validated['maksimal_peminjaman'],
@@ -115,7 +108,7 @@ class MemberController extends Controller
 
         return redirect()
             ->route('members.index')
-            ->with('success', 'Data anggota baru beserta akun login berhasil dibuat.');
+            ->with('success', 'Data anggota baru berhasil dibuat dengan nomor kartu ' . $generatedCardNumber . '.');
     }
 
     public function show(Member $member)
@@ -152,12 +145,6 @@ class MemberController extends Controller
             ],
             'password'            => ['nullable', 'string', 'min:6', 'confirmed'],
             'status'              => ['required', Rule::in(['active', 'inactive', 'suspended'])],
-            'no_kartu_anggota'    => [
-                'required',
-                'string',
-                'max:30',
-                Rule::unique('members', 'no_kartu_anggota')->ignore($member->id)->whereNull('deleted_at'),
-            ],
             'no_telepon'          => ['nullable', 'string', 'max:20'],
             'alamat'              => ['nullable', 'string'],
             'maksimal_peminjaman' => ['required', 'integer', 'min:1', 'max:20'],
@@ -167,8 +154,6 @@ class MemberController extends Controller
             'email.unique'                 => 'Alamat email tersebut sudah digunakan.',
             'password.min'                 => 'Kata sandi baru minimal 6 karakter.',
             'password.confirmed'           => 'Konfirmasi kata sandi tidak cocok.',
-            'no_kartu_anggota.required'    => 'Nomor kartu anggota wajib diisi.',
-            'no_kartu_anggota.unique'      => 'Nomor kartu anggota sudah digunakan.',
             'maksimal_peminjaman.required' => 'Batas maksimal peminjaman wajib diisi.',
         ]);
 
@@ -187,8 +172,8 @@ class MemberController extends Controller
                 $member->user->update($userData);
             }
 
+            // no_kartu_anggota dikunci permanen dan tidak ikut diperbarui
             $member->update([
-                'no_kartu_anggota'    => $validated['no_kartu_anggota'],
                 'no_telepon'          => $validated['no_telepon'] ?? null,
                 'alamat'              => $validated['alamat'] ?? null,
                 'maksimal_peminjaman' => $validated['maksimal_peminjaman'],
@@ -197,7 +182,7 @@ class MemberController extends Controller
 
         return redirect()
             ->route('members.index')
-            ->with('success', 'Data anggota berhasil diperbarui.');
+            ->with('success', 'Data anggota (' . $member->no_kartu_anggota . ') berhasil diperbarui.');
     }
 
     public function destroy(Member $member)
@@ -223,4 +208,29 @@ class MemberController extends Controller
             ->route('members.index')
             ->with('success', 'Data anggota dan akun login terkait berhasil dihapus.');
     }
-} 
+
+    /**
+     * Menghasilkan nomor kartu anggota otomatis berikutnya (Format: AGT-YYYY-XXXX)
+     * dengan menghitung nomor urut tertinggi termasuk data di trash agar anti-bentrok.
+     */
+    private function generateNextCardNumber(): string
+    {
+        $prefix = 'AGT-' . date('Y') . '-';
+
+        $codes = Member::withTrashed()
+            ->where('no_kartu_anggota', 'like', $prefix . '%')
+            ->pluck('no_kartu_anggota');
+
+        $maxNumber = 0;
+        foreach ($codes as $code) {
+            if (preg_match('/-(\d+)$/', (string) $code, $matches)) {
+                $num = (int) $matches[1];
+                if ($num > $maxNumber) {
+                    $maxNumber = $num;
+                }
+            }
+        }
+
+        return $prefix . str_pad((string) ($maxNumber + 1), 4, '0', STR_PAD_LEFT);
+    }
+}

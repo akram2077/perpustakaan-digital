@@ -23,4 +23,27 @@ class RakBook extends Model
     {
         return $this->hasMany(ExemplarBook::class, 'rak_id');
     }
+
+  public static function generateNextCode(): string
+{
+    $table = (new static())->getTable();
+
+    $codes = \Illuminate\Support\Facades\DB::table($table)
+        ->where('kode_rak', 'like', 'RAK-A%')
+        ->pluck('kode_rak');
+
+    $maxNumber = 0;
+    foreach ($codes as $code) {
+        if (preg_match('/^RAK-A(\d+)$/i', (string) $code, $matches)) {
+            $num = (int) $matches[1];
+            if ($num > $maxNumber) {
+                $maxNumber = $num;
+            }
+        }
+    }
+
+    $nextNumber = $maxNumber + 1;
+
+    return 'RAK-A' . str_pad((string) $nextNumber, 2, '0', STR_PAD_LEFT);
+}
 }
