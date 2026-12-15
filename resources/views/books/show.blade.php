@@ -11,6 +11,7 @@
     $raks = $raks ?? \App\Models\RakBook::orderBy('kode_rak')->get();
     $defaultStartNumber = $defaultStartNumber ?? \App\Models\ExemplarBook::getNextStartNumber('EKS');
 @endphp
+
 <!-- Informasi Bibliografi -->
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
@@ -163,63 +164,6 @@
                                 </div>
                             </td>
                         </tr>
-
-                        <!-- Modal Edit Eksemplar -->
-                        <div class="modal fade" id="modalEditEksemplar{{ $exemplar->id }}" tabindex="-1" aria-hidden="true">
-                            <div class="modal-dialog">
-                                <form action="{{ route('exemplars.update', $exemplar) }}" method="POST" class="modal-content" novalidate>
-                                    @csrf
-                                    @method('PUT')
-                                    <input type="hidden" name="book_id" value="{{ $book->id }}">
-
-                                    <div class="modal-header">
-                                        <h5 class="modal-title fw-bold">Edit Eksemplar ({{ $kodeItem }})</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                    </div>
-                                    <div class="modal-body">
-                                        <div class="mb-3">
-                                            <label class="form-label">Kode Eksemplar</label>
-                                            <input type="text"
-                                                   name="kode_exemplar"
-                                                   class="form-control"
-                                                   value="{{ $kodeItem }}">
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Lokasi Rak</label>
-                                            <select name="rak_id" class="form-select">
-                                                <option value="">-- Belum Ditempatkan --</option>
-                                                @foreach($raks as $rak)
-                                                    <option value="{{ $rak->id }}" {{ ($exemplar->rak_book_id ?? $exemplar->rak_id) == $rak->id ? 'selected' : '' }}>
-                                                        {{ $rak->kode_rak }} - {{ $rak->nama_rak }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label">Kondisi</label>
-                                            <input type="text"
-                                                   name="kondisi"
-                                                   class="form-control"
-                                                   value="{{ $kondisiItem !== '-' ? $kondisiItem : '' }}"
-                                                   placeholder="Contoh: Baik">
-                                        </div>
-                                        <div class="mb-0">
-                                            <label class="form-label">Status</label>
-                                            <select name="status" class="form-select">
-                                                <option value="available" {{ in_array($statusItem, ['available', 'tersedia']) ? 'selected' : '' }}>Tersedia</option>
-                                                <option value="borrowed" {{ in_array($statusItem, ['borrowed', 'dipinjam']) ? 'selected' : '' }}>Dipinjam</option>
-                                                <option value="maintenance" {{ in_array($statusItem, ['maintenance', 'perawatan', 'rusak']) ? 'selected' : '' }}>Perawatan</option>
-                                                <option value="lost" {{ in_array($statusItem, ['lost', 'hilang']) ? 'selected' : '' }}>Hilang</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="modal-footer">
-                                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-                                        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
                     @empty
                         <tr>
                             <td colspan="6" class="text-center py-4 text-muted">
@@ -262,7 +206,7 @@
                             $filePath = $berkas->file_path ?? $berkas->lokasi_berkas ?? $berkas->path_file ?? '';
                             $isExternalUrl = \Illuminate\Support\Str::startsWith($filePath, ['http://', 'https://']);
                             $fileUrl = $isExternalUrl ? $filePath : ($filePath ? asset('storage/' . $filePath) : '');
-                            $fileFormat = strtoupper($berkas->format ?? ($isExternalUrl ? 'URL' : (pathinfo($filePath, PATHINFO_EXTENSION) ?: 'PDF')));
+                            $fileFormat = strtoupper($berkas->format ?? $berkas->file_format ?? ($isExternalUrl ? 'URL' : (pathinfo($filePath, PATHINFO_EXTENSION) ?: 'PDF')));
                             $fileSize = $berkas->ukuran_file ?? $berkas->file_size ?? null;
 
                             if ($isExternalUrl) {
@@ -279,7 +223,7 @@
                             <td class="ps-3">{{ $idx + 1 }}</td>
                             <td>
                                 @if($isExternalUrl)
-                                    <a href="{{ $fileUrl }}" target="_blank" class="text-decoration-none small font-monospace">
+                                    <a href="{{ $fileUrl }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none small font-monospace">
                                         <i class="bi bi-link-45deg me-1"></i>{{ \Illuminate\Support\Str::limit($filePath, 48) }}
                                     </a>
                                 @else
@@ -298,6 +242,7 @@
                                     @if($fileUrl)
                                         <a href="{{ $fileUrl }}"
                                            target="_blank"
+                                           rel="noopener noreferrer"
                                            class="btn btn-sm btn-outline-primary"
                                            title="Buka / Baca E-Book">
                                             <i class="bi {{ $isExternalUrl ? 'bi-box-arrow-up-right' : 'bi-book' }}"></i>
@@ -331,58 +276,6 @@
                                 </div>
                             </td>
                         </tr>
-
-                        <!-- Modal Edit Berkas Digital -->
-                        <div class="modal fade" id="modalEditDigital{{ $berkas->id }}" tabindex="-1" aria-hidden="true">
-                            <div class="modal-dialog">
-                                <form action="{{ route('berkas-digital.update', $berkas) }}"
-                                      method="POST"
-                                      enctype="multipart/form-data"
-                                      class="modal-content"
-                                      novalidate>
-                                    @csrf
-                                    @method('PUT')
-                                    <input type="hidden" name="book_id" value="{{ $book->id }}">
-
-                                    <div class="modal-header">
-                                        <h5 class="modal-title fw-bold">Perbarui Berkas Digital</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                    </div>
-                                    <div class="modal-body">
-                                        <div class="mb-3">
-                                            <label class="form-label">Ganti dengan Upload File (PDF / EPUB)</label>
-                                            <input type="file"
-                                                   name="file_berkas"
-                                                   accept=".pdf,.epub"
-                                                   class="form-control">
-                                        </div>
-
-                                        <div class="mb-3">
-                                            <label class="form-label">Atau Gunakan Tautan URL PDF</label>
-                                            <input type="url"
-                                                   name="url_berkas"
-                                                   class="form-control"
-                                                   value="{{ $isExternalUrl ? $filePath : '' }}"
-                                                   placeholder="https://contoh.com/dokumen.pdf">
-                                            <div class="form-text">Isi salah satu saja (File atau URL). Kosongkan keduanya jika tidak ingin mengubah sumber berkas.</div>
-                                        </div>
-
-                                        <div class="mb-0">
-                                            <label class="form-label">Keterangan / Catatan (Opsional)</label>
-                                            <input type="text"
-                                                   name="keterangan"
-                                                   class="form-control"
-                                                   value="{{ $berkas->keterangan ?? '' }}"
-                                                   placeholder="Contoh: Edisi Lengkap PDF">
-                                        </div>
-                                    </div>
-                                    <div class="modal-footer">
-                                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-                                        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
                     @empty
                         <tr>
                             <td colspan="6" class="text-center py-4 text-muted">
@@ -395,88 +288,134 @@
         </div>
     </div>
 </div>
-                     <!-- Modal Unggah / Tambah Berkas Digital -->
-<div class="modal fade" id="modalTambahDigital" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <form action="{{ route('berkas-digital.store') }}"
-              method="POST"
-              enctype="multipart/form-data"
-              class="modal-content"
-              novalidate>
-            @csrf
-            <input type="hidden" name="book_id" value="{{ $book->id }}">
 
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold">Tambah Berkas Digital - {{ $book->title }}</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <!-- Pilihan Metode Input -->
-                <div class="mb-3">
-                    <label class="form-label fw-semibold d-block">Sumber Berkas Digital</label>
-                    <div class="btn-group w-100" role="group">
-                        <input type="radio" class="btn-check" name="sumber_digital" id="srcFile" value="file" {{ old('url_berkas') ? '' : 'checked' }}>
-                        <label class="btn btn-outline-primary" for="srcFile">
-                            <i class="bi bi-upload me-1"></i>Unggah File Lokal
-                        </label>
+{{-- ===================================================================== --}}
+{{-- SEMUA MODAL DILETAKKAN DI LUAR TABEL AGAR TAMPILAN & FORM NORMAL      --}}
+{{-- ===================================================================== --}}
 
-                        <input type="radio" class="btn-check" name="sumber_digital" id="srcUrl" value="url" {{ old('url_berkas') ? 'checked' : '' }}>
-                        <label class="btn btn-outline-primary" for="srcUrl">
-                            <i class="bi bi-link-45deg me-1"></i>Tautan URL PDF
-                        </label>
+<!-- Modal Edit Eksemplar -->
+@foreach($book->exemplars as $exemplar)
+    @php
+        $kodeItem = $exemplar->copy_code ?? $exemplar->kode_exemplar ?? $exemplar->kode_eksemplar ?? '-';
+        $kondisiItem = $exemplar->book_condition ?? $exemplar->kondisi ?? '';
+        $statusItem = strtolower($exemplar->status ?? '');
+    @endphp
+    <div class="modal fade" id="modalEditEksemplar{{ $exemplar->id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form action="{{ route('exemplars.update', $exemplar) }}" method="POST" class="modal-content" novalidate>
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="book_id" value="{{ $book->id }}">
+
+                <div class="modal-header bg-white">
+                    <h5 class="modal-title fw-bold">Edit Eksemplar ({{ $kodeItem }})</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body bg-white">
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Kode Eksemplar</label>
+                        <input type="text"
+                               name="kode_exemplar"
+                               class="form-control bg-light fw-semibold text-muted"
+                               value="{{ $kodeItem }}"
+                               readonly>
+                        <div class="form-text">Kode eksemplar bersifat permanen dan tidak dapat diubah.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Lokasi Rak</label>
+                        <select name="rak_id" class="form-select">
+                            <option value="">-- Belum Ditempatkan --</option>
+                            @foreach($raks as $rak)
+                                <option value="{{ $rak->id }}" {{ ($exemplar->rak_book_id ?? $exemplar->rak_id) == $rak->id ? 'selected' : '' }}>
+                                    {{ $rak->kode_rak }} - {{ $rak->nama_rak }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Kondisi</label>
+                        <input type="text"
+                               name="kondisi"
+                               class="form-control"
+                               value="{{ $kondisiItem !== '-' ? $kondisiItem : '' }}"
+                               placeholder="Contoh: Baik">
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label fw-medium">Status</label>
+                        <select name="status" class="form-select">
+                            <option value="available" {{ in_array($statusItem, ['available', 'tersedia']) ? 'selected' : '' }}>Tersedia</option>
+                            <option value="borrowed" {{ in_array($statusItem, ['borrowed', 'dipinjam']) ? 'selected' : '' }}>Dipinjam</option>
+                            <option value="maintenance" {{ in_array($statusItem, ['maintenance', 'perawatan', 'rusak']) ? 'selected' : '' }}>Perawatan</option>
+                            <option value="lost" {{ in_array($statusItem, ['lost', 'hilang']) ? 'selected' : '' }}>Hilang</option>
+                        </select>
                     </div>
                 </div>
-
-                <!-- Input File Lokal -->
-                <div class="mb-3 {{ old('url_berkas') ? 'd-none' : '' }}" id="groupFileBerkas">
-                    <label class="form-label">Pilih File E-Book (PDF / EPUB)</label>
-                    <input type="file"
-                           name="file_berkas"
-                           id="inputFileBerkas"
-                           accept=".pdf,.epub"
-                           class="form-control @error('file_berkas') is-invalid @enderror">
-                    <div class="form-text">Cocok untuk file ukuran kecil–sedang (maks. 50 MB).</div>
-                    @error('file_berkas')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
+                <div class="modal-footer bg-white">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
                 </div>
-
-                <!-- Input Tautan URL -->
-                <div class="mb-3 {{ old('url_berkas') ? '' : 'd-none' }}" id="groupUrlBerkas">
-                    <label class="form-label">Tautan URL ke File PDF</label>
-                    <input type="url"
-                           name="url_berkas"
-                           id="inputUrlBerkas"
-                           class="form-control @error('url_berkas') is-invalid @enderror"
-                           value="{{ old('url_berkas') }}"
-                           placeholder="https://drive.google.com/file/d/... atau https://domain.com/buku.pdf">
-                    <div class="form-text">Direkomendasikan untuk file PDF berukuran besar agar hemat penyimpanan.</div>
-                    @error('url_berkas')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <div class="mb-0">
-                    <label class="form-label">Keterangan / Catatan (Opsional)</label>
-                    <input type="text"
-                           name="keterangan"
-                           class="form-control @error('keterangan') is-invalid @enderror"
-                           value="{{ old('keterangan') }}"
-                           placeholder="Contoh: Versi Digital Resmi / Google Drive">
-                    @error('keterangan')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-                <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-check-lg me-1"></i>Simpan Berkas
-                </button>
-            </div>
-        </form>
+            </form>
+        </div>
     </div>
-</div>
+@endforeach
+
+<!-- Modal Edit Berkas Digital -->
+@foreach($book->berkasDigital as $berkas)
+    @php
+        $filePath = $berkas->file_path ?? $berkas->lokasi_berkas ?? $berkas->path_file ?? '';
+        $isExternalUrl = \Illuminate\Support\Str::startsWith($filePath, ['http://', 'https://']);
+    @endphp
+    <div class="modal fade" id="modalEditDigital{{ $berkas->id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form action="{{ route('berkas-digital.update', $berkas) }}"
+                  method="POST"
+                  enctype="multipart/form-data"
+                  class="modal-content"
+                  novalidate>
+                @csrf
+                @method('PUT')
+                <input type="hidden" name="book_id" value="{{ $book->id }}">
+
+                <div class="modal-header bg-white">
+                    <h5 class="modal-title fw-bold">Perbarui Berkas Digital</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body bg-white">
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Ganti dengan Upload File (PDF / EPUB)</label>
+                        <input type="file"
+                               name="file_berkas"
+                               accept=".pdf,.epub"
+                               class="form-control">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Atau Gunakan Tautan URL PDF</label>
+                        <input type="url"
+                               name="url_berkas"
+                               class="form-control"
+                               value="{{ $isExternalUrl ? $filePath : '' }}"
+                               placeholder="https://contoh.com/dokumen.pdf">
+                        <div class="form-text">Isi salah satu saja (File atau URL). Kosongkan keduanya jika tidak ingin mengubah sumber berkas.</div>
+                    </div>
+
+                    <div class="mb-0">
+                        <label class="form-label fw-medium">Keterangan / Catatan (Opsional)</label>
+                        <input type="text"
+                               name="keterangan"
+                               class="form-control"
+                               value="{{ $berkas->keterangan ?? '' }}"
+                               placeholder="Contoh: Edisi Lengkap PDF">
+                    </div>
+                </div>
+                <div class="modal-footer bg-white">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+@endforeach
 
 <!-- Modal Tambah Eksemplar -->
 <div class="modal fade" id="modalTambahEksemplar" tabindex="-1" aria-hidden="true">
@@ -485,11 +424,11 @@
             @csrf
             <input type="hidden" name="book_id" value="{{ $book->id }}">
 
-            <div class="modal-header">
+            <div class="modal-header bg-white">
                 <h5 class="modal-title fw-bold">Tambah Eksemplar - {{ $book->title }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body bg-white">
                 <div class="row g-2 mb-3">
                     <div class="col-md-4">
                         <label class="form-label">Awalan Kode</label>
@@ -579,15 +518,15 @@
                     @enderror
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+            <div class="modal-footer bg-white">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
                 <button type="submit" class="btn btn-primary">Simpan Eksemplar</button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- Modal Unggah Berkas Digital -->
+<!-- Modal Unggah / Tambah Berkas Digital -->
 <div class="modal fade" id="modalTambahDigital" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <form action="{{ route('berkas-digital.store') }}"
@@ -598,19 +537,49 @@
             @csrf
             <input type="hidden" name="book_id" value="{{ $book->id }}">
 
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold">Unggah Berkas Digital - {{ $book->title }}</h5>
+            <div class="modal-header bg-white">
+                <h5 class="modal-title fw-bold">Tambah Berkas Digital - {{ $book->title }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body bg-white">
                 <div class="mb-3">
+                    <label class="form-label fw-semibold d-block">Sumber Berkas Digital</label>
+                    <div class="btn-group w-100" role="group">
+                        <input type="radio" class="btn-check" name="sumber_digital" id="srcFile" value="file" {{ old('url_berkas') ? '' : 'checked' }}>
+                        <label class="btn btn-outline-primary" for="srcFile">
+                            <i class="bi bi-upload me-1"></i>Unggah File Lokal
+                        </label>
+
+                        <input type="radio" class="btn-check" name="sumber_digital" id="srcUrl" value="url" {{ old('url_berkas') ? 'checked' : '' }}>
+                        <label class="btn btn-outline-primary" for="srcUrl">
+                            <i class="bi bi-link-45deg me-1"></i>Tautan URL PDF
+                        </label>
+                    </div>
+                </div>
+
+                <div class="mb-3 {{ old('url_berkas') ? 'd-none' : '' }}" id="groupFileBerkas">
                     <label class="form-label">Pilih File E-Book (PDF / EPUB)</label>
                     <input type="file"
                            name="file_berkas"
+                           id="inputFileBerkas"
                            accept=".pdf,.epub"
                            class="form-control @error('file_berkas') is-invalid @enderror">
-                    <div class="form-text">Format yang didukung: PDF atau EPUB.</div>
+                    <div class="form-text">Cocok untuk file ukuran kecil–sedang (maks. 50 MB).</div>
                     @error('file_berkas')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="mb-3 {{ old('url_berkas') ? '' : 'd-none' }}" id="groupUrlBerkas">
+                    <label class="form-label">Tautan URL ke File PDF</label>
+                    <input type="url"
+                           name="url_berkas"
+                           id="inputUrlBerkas"
+                           class="form-control @error('url_berkas') is-invalid @enderror"
+                           value="{{ old('url_berkas') }}"
+                           placeholder="https://drive.google.com/file/d/... atau https://domain.com/buku.pdf">
+                    <div class="form-text">Direkomendasikan untuk file PDF berukuran besar agar hemat penyimpanan.</div>
+                    @error('url_berkas')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
                 </div>
@@ -621,37 +590,22 @@
                            name="keterangan"
                            class="form-control @error('keterangan') is-invalid @enderror"
                            value="{{ old('keterangan') }}"
-                           placeholder="Contoh: Versi Digital Resmi">
+                           placeholder="Contoh: Versi Digital Resmi / Google Drive">
                     @error('keterangan')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+            <div class="modal-footer bg-white">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
                 <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-cloud-upload me-1"></i>Unggah Berkas
+                    <i class="bi bi-check-lg me-1"></i>Simpan Berkas
                 </button>
             </div>
         </form>
     </div>
 </div>
 
-@if(request()->boolean('add_exemplar') || $errors->hasAny(['prefix_kode', 'nomor_mulai', 'digit_angka', 'jumlah', 'rak_id', 'status', 'kondisi']))
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            new bootstrap.Modal(document.getElementById('modalTambahEksemplar')).show();
-        });
-    </script>
-@endif
-
-@if(request()->boolean('add_digital') || $errors->hasAny(['file_berkas', 'file', 'berkas']))
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            new bootstrap.Modal(document.getElementById('modalTambahDigital')).show();
-        });
-    </script>
-@endif
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const srcFile = document.getElementById('srcFile');
@@ -679,4 +633,20 @@
         }
     });
 </script>
+
+@if(request()->boolean('add_exemplar') || $errors->hasAny(['prefix_kode', 'nomor_mulai', 'digit_angka', 'jumlah', 'rak_id', 'status', 'kondisi']))
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            new bootstrap.Modal(document.getElementById('modalTambahEksemplar')).show();
+        });
+    </script>
+@endif
+
+@if(request()->boolean('add_digital') || $errors->hasAny(['file_berkas', 'url_berkas', 'file', 'berkas']))
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            new bootstrap.Modal(document.getElementById('modalTambahDigital')).show();
+        });
+    </script>
+@endif
 @endsection
