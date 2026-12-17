@@ -28,9 +28,7 @@ class RakBookController extends Controller
 
     public function create()
     {
-        $nextKodeRak = RakBook::generateNextCode();
-
-        return view('raks.create', compact('nextKodeRak'));
+        return view('raks.create');
     }
 
     public function store(Request $request)
@@ -46,13 +44,13 @@ class RakBookController extends Controller
             'keterangan.max'    => 'Keterangan maksimal 500 karakter.',
         ]);
 
-        $validated['kode_rak'] = RakBook::generateNextCode();
+        $validated['kode_rak'] = RakBook::generateNextCode($validated['nama_rak']);
 
-        RakBook::create($validated);
+        $rak = RakBook::create($validated);
 
         return redirect()
             ->route('raks.index')
-            ->with('success', 'Rak buku berhasil ditambahkan dengan kode ' . $validated['kode_rak'] . '.');
+            ->with('success', 'Rak buku berhasil ditambahkan dengan kode ' . $rak->kode_rak . '.');
     }
 
     public function show(RakBook $rak)
@@ -78,8 +76,12 @@ class RakBookController extends Controller
             'keterangan.max'    => 'Keterangan maksimal 500 karakter.',
         ]);
 
-        // Kode rak dikunci agar tidak dapat diubah
-        $rak->update($validated);
+        // Kode rak dikunci permanen dan tidak berubah saat edit
+        $rak->update([
+            'nama_rak'   => $validated['nama_rak'],
+            'lokasi'     => $validated['lokasi'] ?? null,
+            'keterangan' => $validated['keterangan'] ?? null,
+        ]);
 
         return redirect()
             ->route('raks.index')

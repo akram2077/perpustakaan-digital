@@ -219,7 +219,6 @@
             if (typeof gsap !== 'undefined' && !prefersReducedMotion) {
                 const tl = gsap.timeline({ defaults: { ease: 'power2.out' } });
 
-                // Fade-in halus pada area konten utama
                 tl.from('.content-area', {
                     opacity: 0,
                     y: 12,
@@ -227,7 +226,6 @@
                     clearProps: 'transform,opacity'
                 });
 
-                // Animasi berurutan (stagger) untuk kartu / widget di dalam halaman
                 const cards = document.querySelectorAll('.content-area .card, .content-area .book-store-card');
                 if (cards.length > 0) {
                     tl.from(cards, {
@@ -239,7 +237,6 @@
                     }, '-=0.2');
                 }
 
-                // Animasi baris tabel jika ada
                 const tableRows = document.querySelectorAll('.content-area tbody tr');
                 if (tableRows.length > 0 && tableRows.length <= 25) {
                     tl.from(tableRows, {
@@ -265,7 +262,11 @@
             document.querySelectorAll('form').forEach(function (form) {
                 form.setAttribute('novalidate', true);
 
-                if (!form.classList.contains('form-delete') && form.method.toUpperCase() !== 'GET') {
+                const isExcluded = form.classList.contains('form-delete')
+                    || form.classList.contains('form-logout')
+                    || form.method.toUpperCase() === 'GET';
+
+                if (!isExcluded) {
                     form.addEventListener('submit', function (e) {
                         if (form.dataset.submitting === 'true') {
                             e.preventDefault();

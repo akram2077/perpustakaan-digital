@@ -11,6 +11,8 @@ return new class extends Migration
         Schema::create('authors', function (Blueprint $table) {
             $table->integer('id', true);
             $table->string('nama_penulis', 100);
+            $table->string('email', 100)->nullable();
+            $table->string('no_telepon', 20)->nullable();
             $table->timestamp('created_at')->nullable()->useCurrent();
             $table->timestamp('updated_at')->nullable()->useCurrent()->useCurrentOnUpdate();
             $table->softDeletes();

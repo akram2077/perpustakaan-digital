@@ -18,36 +18,22 @@
                 <form action="{{ route('raks.store') }}" method="POST" novalidate>
                     @csrf
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-5">
-                            <label for="kode_rak" class="form-label fw-medium">
-                                Kode Rak <span class="text-danger">*</span>
-                            </label>
-                            <input type="text"
-                                   id="kode_rak"
-                                   name="kode_rak"
-                                   class="form-control bg-light fw-semibold text-primary"
-                                   value="{{ $nextKodeRak ?? \App\Models\RakBook::generateNextCode() }}"
-                                   readonly>
-                            <div class="form-text">Otomatis &amp; tidak dapat diubah.</div>
-                        </div>
-
-                        <div class="col-md-7">
-                            <label for="nama_rak" class="form-label fw-medium">
-                                Nama Rak <span class="text-danger">*</span>
-                            </label>
-                            <input type="text"
-                                   class="form-control @error('nama_rak') is-invalid @enderror"
-                                   id="nama_rak"
-                                   name="nama_rak"
-                                   value="{{ old('nama_rak') }}"
-                                   maxlength="100"
-                                   placeholder="Contoh: Rak Komputer & Teknologi"
-                                   required>
-                            @error('nama_rak')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
+                    <div class="mb-3">
+                        <label for="nama_rak" class="form-label fw-medium">
+                            Nama Rak <span class="text-danger">*</span>
+                        </label>
+                        <input type="text"
+                               class="form-control @error('nama_rak') is-invalid @enderror"
+                               id="nama_rak"
+                               name="nama_rak"
+                               value="{{ old('nama_rak') }}"
+                               maxlength="100"
+                               placeholder="Contoh: Novel, Komputer & Teknologi"
+                               required>
+                        <div class="form-text">Kode rak (misal: RAK-N01) akan dibuat otomatis dari huruf awal nama rak setelah disimpan.</div>
+                        @error('nama_rak')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
                     </div>
 
                     <div class="mb-3">
@@ -87,4 +73,4 @@
         </div>
     </div>
 </div>
-@endsection
+@endsection 

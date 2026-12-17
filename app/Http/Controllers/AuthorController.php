@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Author;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class AuthorController extends Controller
 {
@@ -14,9 +13,13 @@ class AuthorController extends Controller
 
         $authors = Author::withCount('books')
             ->when($search, function ($query, $search) {
-                $query->where('nama_penulis', 'like', "%{$search}%");
+                $query->where(function ($q) use ($search) {
+                    $q->where('nama_penulis', 'like', "%{$search}%")
+                      ->orWhere('email', 'like', "%{$search}%")
+                      ->orWhere('no_telepon', 'like', "%{$search}%");
+                });
             })
-            ->orderBy('nama_penulis', 'asc')
+            ->orderBy('nama_penulis')
             ->paginate(10)
             ->withQueryString();
 
@@ -31,16 +34,15 @@ class AuthorController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nama_penulis' => [
-                'required',
-                'string',
-                'max:100',
-                Rule::unique('authors', 'nama_penulis')->whereNull('deleted_at'),
-            ],
+            'nama_penulis' => ['required', 'string', 'max:100'],
+            'email'        => ['nullable', 'email', 'max:100'],
+            'no_telepon'   => ['nullable', 'string', 'max:20'],
         ], [
             'nama_penulis.required' => 'Nama penulis wajib diisi.',
             'nama_penulis.max'      => 'Nama penulis maksimal 100 karakter.',
-            'nama_penulis.unique'   => 'Nama penulis tersebut sudah terdaftar.',
+            'email.email'           => 'Format alamat email tidak valid.',
+            'email.max'             => 'Alamat email maksimal 100 karakter.',
+            'no_telepon.max'        => 'Nomor telepon maksimal 20 karakter.',
         ]);
 
         Author::create($validated);
@@ -48,6 +50,11 @@ class AuthorController extends Controller
         return redirect()
             ->route('authors.index')
             ->with('success', 'Data penulis berhasil ditambahkan.');
+    }
+
+    public function show(Author $author)
+    {
+        return redirect()->route('authors.edit', $author);
     }
 
     public function edit(Author $author)
@@ -58,18 +65,15 @@ class AuthorController extends Controller
     public function update(Request $request, Author $author)
     {
         $validated = $request->validate([
-            'nama_penulis' => [
-                'required',
-                'string',
-                'max:100',
-                Rule::unique('authors', 'nama_penulis')
-                    ->ignore($author->id)
-                    ->whereNull('deleted_at'),
-            ],
+            'nama_penulis' => ['required', 'string', 'max:100'],
+            'email'        => ['nullable', 'email', 'max:100'],
+            'no_telepon'   => ['nullable', 'string', 'max:20'],
         ], [
             'nama_penulis.required' => 'Nama penulis wajib diisi.',
             'nama_penulis.max'      => 'Nama penulis maksimal 100 karakter.',
-            'nama_penulis.unique'   => 'Nama penulis tersebut sudah terdaftar.',
+            'email.email'           => 'Format alamat email tidak valid.',
+            'email.max'             => 'Alamat email maksimal 100 karakter.',
+            'no_telepon.max'        => 'Nomor telepon maksimal 20 karakter.',
         ]);
 
         $author->update($validated);
@@ -81,7 +85,7 @@ class AuthorController extends Controller
 
     public function destroy(Author $author)
     {
-        if ($author->books()->count() > 0) {
+        if ($author->books()->exists()) {
             return redirect()
                 ->route('authors.index')
                 ->with('error', 'Penulis tidak dapat dihapus karena masih terhubung dengan data buku.');

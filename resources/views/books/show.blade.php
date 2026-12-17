@@ -9,7 +9,6 @@
     $totalEksemplar = $book->exemplars->count();
     $tersediaEksemplar = $book->exemplars->whereIn('status', ['available', 'tersedia'])->count();
     $raks = $raks ?? \App\Models\RakBook::orderBy('kode_rak')->get();
-    $defaultStartNumber = $defaultStartNumber ?? \App\Models\ExemplarBook::getNextStartNumber('EKS');
 @endphp
 
 <!-- Informasi Bibliografi -->
@@ -125,7 +124,7 @@
                         <tr>
                             <td class="ps-3">{{ $index + 1 }}</td>
                             <td class="fw-semibold">
-                                <span class="badge bg-secondary-subtle text-dark border px-2 py-1">
+                                <span class="badge bg-secondary-subtle text-dark border px-2 py-1 font-monospace">
                                     {{ $kodeItem }}
                                 </span>
                             </td>
@@ -316,7 +315,7 @@
                         <label class="form-label fw-medium">Kode Eksemplar</label>
                         <input type="text"
                                name="kode_exemplar"
-                               class="form-control bg-light fw-semibold text-muted"
+                               class="form-control bg-light fw-semibold text-muted font-monospace"
                                value="{{ $kodeItem }}"
                                readonly>
                         <div class="form-text">Kode eksemplar bersifat permanen dan tidak dapat diubah.</div>
@@ -429,57 +428,33 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body bg-white">
-                <div class="row g-2 mb-3">
-                    <div class="col-md-4">
-                        <label class="form-label">Awalan Kode</label>
-                        <input type="text"
-                               name="prefix_kode"
-                               class="form-control @error('prefix_kode') is-invalid @enderror"
-                               value="{{ old('prefix_kode', 'EKS') }}"
-                               placeholder="EKS">
-                        @error('prefix_kode')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Nomor Mulai</label>
-                        <input type="number"
-                               name="nomor_mulai"
-                               class="form-control @error('nomor_mulai') is-invalid @enderror"
-                               value="{{ old('nomor_mulai', $defaultStartNumber) }}"
-                               min="1">
-                        @error('nomor_mulai')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Jumlah Digit</label>
-                        <select name="digit_angka" class="form-select @error('digit_angka') is-invalid @enderror">
-                            <option value="3" {{ old('digit_angka', 4) == 3 ? 'selected' : '' }}>3 Digit (001)</option>
-                            <option value="4" {{ old('digit_angka', 4) == 4 ? 'selected' : '' }}>4 Digit (0001)</option>
-                            <option value="5" {{ old('digit_angka', 4) == 5 ? 'selected' : '' }}>5 Digit (00001)</option>
-                        </select>
-                        @error('digit_angka')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
+                <div class="mb-3">
+                    <label class="form-label fw-medium">Kode Eksemplar Berikutnya (Otomatis)</label>
+                    <input type="text"
+                           class="form-control bg-light fw-semibold text-primary font-monospace"
+                           value="{{ \App\Models\ExemplarBook::generatePreviewCode($book) }}"
+                           readonly>
+                    <div class="form-text">
+                        Format otomatis: <strong>3 Inisial Judul</strong> - <strong>3 Digit ISBN / Acak</strong> - <strong>3 Digit Urutan</strong> (tidak dapat diubah).
                     </div>
                 </div>
 
                 <div class="row g-2 mb-3">
                     <div class="col-md-6">
-                        <label class="form-label">Jumlah Eksemplar</label>
+                        <label class="form-label fw-medium">Jumlah Eksemplar <span class="text-danger">*</span></label>
                         <input type="number"
                                name="jumlah"
                                class="form-control @error('jumlah') is-invalid @enderror"
                                value="{{ old('jumlah', 1) }}"
                                min="1"
-                               max="500">
+                               max="500"
+                               required>
                         @error('jumlah')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">Status Awal</label>
+                        <label class="form-label fw-medium">Status Awal <span class="text-danger">*</span></label>
                         <select name="status" class="form-select @error('status') is-invalid @enderror">
                             <option value="available" {{ old('status', 'available') === 'available' ? 'selected' : '' }}>Tersedia</option>
                             <option value="maintenance" {{ old('status') === 'maintenance' ? 'selected' : '' }}>Perawatan</option>
@@ -492,7 +467,7 @@
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">Lokasi Rak</label>
+                    <label class="form-label fw-medium">Lokasi Rak</label>
                     <select name="rak_id" class="form-select @error('rak_id') is-invalid @enderror">
                         <option value="">-- Pilih Lokasi Rak (Opsional) --</option>
                         @foreach($raks as $rak)
@@ -507,7 +482,7 @@
                 </div>
 
                 <div class="mb-0">
-                    <label class="form-label">Kondisi Fisik (Opsional)</label>
+                    <label class="form-label fw-medium">Kondisi Fisik (Opsional)</label>
                     <input type="text"
                            name="kondisi"
                            class="form-control @error('kondisi') is-invalid @enderror"
@@ -634,7 +609,7 @@
     });
 </script>
 
-@if(request()->boolean('add_exemplar') || $errors->hasAny(['prefix_kode', 'nomor_mulai', 'digit_angka', 'jumlah', 'rak_id', 'status', 'kondisi']))
+@if(request()->boolean('add_exemplar') || $errors->hasAny(['jumlah', 'rak_id', 'status', 'kondisi']))
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             new bootstrap.Modal(document.getElementById('modalTambahEksemplar')).show();

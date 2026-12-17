@@ -20,6 +20,7 @@ use App\Http\Controllers\TrashController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AccountController;
 
 // Redirect halaman awal sesuai role pengguna
 Route::get('/', function () {
@@ -88,6 +89,18 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin')->group(function () {
         Route::resource('users', UserController::class)->except(['show']);
         Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+
+        Route::middleware(['auth'])->group(function () {
+    // Pengaturan Profil & Kata Sandi Akun Sendiri (Semua Role)
+    Route::get('/profil-akun', [AccountController::class, 'profile'])->name('account.profile');
+    Route::put('/profil-akun', [AccountController::class, 'updateProfile'])->name('account.profile.update');
+    Route::put('/profil-akun/password', [AccountController::class, 'updatePassword'])->name('account.password.update');
+
+    // Kelola Akun Admin & Petugas (Khusus Role Admin)
+    Route::middleware(['role:admin'])->group(function () {
+        Route::resource('users', AccountController::class)->except(['show']);
+    });
+});
 
         // Manajemen Data Terhapus (Soft Delete / Recycle Bin)
         Route::prefix('trash')->name('trash.')->group(function () {

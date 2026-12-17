@@ -1,70 +1,85 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen Penulis')
-@section('page-title', 'Manajemen Penulis Buku')
+@section('title', 'Data Penulis')
+@section('page-icon', 'bi-pen')
+@section('page-title', 'Data Penulis Buku')
 
 @section('content')
 <div class="card border-0 shadow-sm">
-    <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-        <form action="{{ route('authors.index') }}" method="GET" class="d-flex gap-2" style="max-width: 360px; width: 100%;">
-            <div class="input-group">
-                <input type="text"
-                       name="search"
-                       class="form-control"
-                       placeholder="Cari nama penulis..."
-                       value="{{ $search ?? '' }}">
-                <button class="btn btn-outline-secondary" type="submit" title="Cari">
-                    <i class="bi bi-search"></i>
-                </button>
-                @if(!empty($search))
-                    <a href="{{ route('authors.index') }}" class="btn btn-outline-danger" title="Reset Pencarian">
-                        <i class="bi bi-x-lg"></i>
-                    </a>
-                @endif
-            </div>
-        </form>
-
-        <a href="{{ route('authors.create') }}" class="btn btn-primary">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h6 class="fw-bold mb-0"><i class="bi bi-pen me-2 text-primary"></i>Daftar Penulis</h6>
+        <a href="{{ route('authors.create') }}" class="btn btn-sm btn-primary">
             <i class="bi bi-plus-lg me-1"></i>Tambah Penulis
         </a>
     </div>
 
-    <div class="card-body p-0">
+    <div class="card-body">
+        <form action="{{ route('authors.index') }}" method="GET" class="row g-2 mb-3">
+            <div class="col-md-5">
+                <div class="input-group">
+                    <input type="text"
+                           name="search"
+                           class="form-control"
+                           value="{{ $search }}"
+                           placeholder="Cari nama penulis, email, atau no telepon...">
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="bi bi-search"></i>
+                    </button>
+                    @if($search)
+                        <a href="{{ route('authors.index') }}" class="btn btn-outline-secondary" title="Reset">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    @endif
+                </div>
+            </div>
+        </form>
+
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th class="ps-3" style="width: 70px;">No</th>
+                        <th style="width: 60px;">No</th>
                         <th>Nama Penulis</th>
-                        <th style="width: 160px;">Jumlah Buku</th>
-                        <th style="width: 180px;">Dibuat Pada</th>
-                        <th class="text-end pe-3" style="width: 160px;">Aksi</th>
+                        <th>Email</th>
+                        <th>No Telepon</th>
+                        <th>Jumlah Buku</th>
+                        <th class="text-end" style="width: 130px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($authors as $index => $author)
                         <tr>
-                            <td class="ps-3">{{ $authors->firstItem() + $index }}</td>
+                            <td>{{ $authors->firstItem() + $index }}</td>
                             <td class="fw-semibold text-dark">{{ $author->nama_penulis }}</td>
+                            <td>
+                                @if($author->email)
+                                    <a href="mailto:{{ $author->email }}" class="text-decoration-none">
+                                        {{ $author->email }}
+                                    </a>
+                                @else
+                                    <span class="text-muted">-</span>
+                                @endif
+                            </td>
+                            <td>{{ $author->no_telepon ?: '-' }}</td>
                             <td>
                                 <span class="badge bg-info-subtle text-info border border-info-subtle">
                                     {{ $author->books_count }} buku
                                 </span>
                             </td>
-                            <td class="text-muted small">{{ $author->created_at?->format('d/m/Y H:i') ?? '-' }}</td>
-                            <td class="text-end pe-3">
+                            <td class="text-end">
                                 <div class="d-inline-flex gap-1">
                                     <a href="{{ route('authors.edit', $author) }}"
                                        class="btn btn-sm btn-outline-warning"
-                                       title="Edit Penulis">
+                                       title="Edit">
                                         <i class="bi bi-pencil-square"></i>
                                     </a>
                                     <form action="{{ route('authors.destroy', $author) }}"
                                           method="POST"
-                                          class="form-delete" data-confirm="Yakin ingin menghapus penulis {{ $author->nama_penulis }}?');">
+                                          class="form-delete"
+                                          data-confirm="Yakin ingin menghapus penulis {{ $author->nama_penulis }}?">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Penulis">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus">
                                             <i class="bi bi-trash"></i>
                                         </button>
                                     </form>
@@ -73,24 +88,20 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="text-center py-4 text-muted">
-                                @if(!empty($search))
-                                    Penulis dengan kata kunci <strong>"{{ $search }}"</strong> tidak ditemukan.
-                                @else
-                                    Belum ada data penulis. Silakan tambahkan penulis baru.
-                                @endif
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                Data penulis tidak ditemukan.
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-    </div>
 
-    @if($authors->hasPages())
-        <div class="card-footer bg-white py-3">
-            {{ $authors->links('pagination::bootstrap-5') }}
-        </div>
-    @endif
+        @if($authors->hasPages())
+            <div class="mt-3">
+                {{ $authors->links() }}
+            </div>
+        @endif
+    </div>
 </div>
 @endsection

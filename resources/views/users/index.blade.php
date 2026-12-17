@@ -1,150 +1,120 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen Pengguna')
-@section('page-title', 'Manajemen Pengguna & Hak Akses')
+@section('title', 'Kelola Akun Admin & Petugas')
+@section('page-icon', 'bi-shield-lock')
+@section('page-title', 'Kelola Akun Admin & Petugas')
 
 @section('content')
 <div class="card border-0 shadow-sm">
-    <div class="card-header bg-white py-3 d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
-        <form action="{{ route('users.index') }}" method="GET" class="row g-2 flex-grow-1" style="max-width: 780px;">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h6 class="fw-bold mb-0"><i class="bi bi-shield-lock me-2 text-primary"></i>Daftar Akun Pengelola</h6>
+        <a href="{{ route('users.create') }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Tambah Petugas
+        </a>
+    </div>
+
+    <div class="card-body">
+        <form action="{{ route('users.index') }}" method="GET" class="row g-2 mb-3">
             <div class="col-md-5">
                 <input type="text"
                        name="search"
                        class="form-control"
-                       placeholder="Cari nama lengkap atau email..."
-                       value="{{ $search ?? '' }}">
+                       value="{{ $search }}"
+                       placeholder="Cari nama atau email...">
             </div>
             <div class="col-md-3">
-                <select name="role_id" class="form-select">
-                    <option value="">-- Semua Role --</option>
-                    @foreach($roles as $r)
-                        <option value="{{ $r->id }}" {{ ($roleId ?? '') == $r->id ? 'selected' : '' }}>
-                            {{ ucfirst($r->name_role) }}
-                        </option>
-                    @endforeach
+                <select name="role" class="form-select">
+                    <option value="">-- Semua Peran --</option>
+                    <option value="admin" {{ $roleFilter === 'admin' ? 'selected' : '' }}>Admin</option>
+                    <option value="petugas" {{ $roleFilter === 'petugas' ? 'selected' : '' }}>Petugas</option>
                 </select>
             </div>
-            <div class="col-md-2">
-                <select name="status" class="form-select">
-                    <option value="">-- Status --</option>
-                    <option value="active" {{ ($status ?? '') === 'active' ? 'selected' : '' }}>Aktif</option>
-                    <option value="inactive" {{ ($status ?? '') === 'inactive' ? 'selected' : '' }}>Tidak Aktif</option>
-                    <option value="suspended" {{ ($status ?? '') === 'suspended' ? 'selected' : '' }}>Ditangguhkan</option>
-                </select>
-            </div>
-            <div class="col-md-2 d-flex gap-1">
-                <button class="btn btn-outline-secondary w-100" type="submit" title="Filter">
-                    <i class="bi bi-search"></i>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary">
+                    <i class="bi bi-search me-1"></i>Cari
                 </button>
-                @if(!empty($search) || !empty($roleId) || !empty($status))
-                    <a href="{{ route('users.index') }}" class="btn btn-outline-danger" title="Reset">
-                        <i class="bi bi-x-lg"></i>
-                    </a>
+                @if($search || $roleFilter)
+                    <a href="{{ route('users.index') }}" class="btn btn-outline-secondary">Reset</a>
                 @endif
             </div>
         </form>
 
-        <a href="{{ route('users.create') }}" class="btn btn-primary">
-            <i class="bi bi-person-plus me-1"></i>Tambah Pengguna
-        </a>
-    </div>
-
-    <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th class="ps-3" style="width: 60px;">No</th>
+                        <th style="width: 60px;">No</th>
                         <th>Nama Lengkap</th>
                         <th>Email</th>
-                        <th style="width: 135px;">Role</th>
-                        <th style="width: 155px;">No Kartu Anggota</th>
-                        <th style="width: 130px;">Status</th>
-                        <th class="text-end pe-3" style="width: 140px;">Aksi</th>
+                        <th>Peran</th>
+                        <th>Status</th>
+                        <th class="text-end" style="width: 130px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($users as $index => $user)
+                    @forelse($users as $index => $item)
                         @php
-                            $roleName = $user->role->name_role ?? '-';
+                            $isAdminRow = ($item->role->name_role ?? '') === 'admin';
                         @endphp
                         <tr>
-                            <td class="ps-3">{{ $users->firstItem() + $index }}</td>
-                            <td>
-                                <div class="fw-semibold text-dark">
-                                    {{ $user->nama_lengkap }}
-                                    @if(auth()->id() === $user->id)
-                                        <span class="badge bg-info-subtle text-info border border-info-subtle ms-1">Anda</span>
-                                    @endif
-                                </div>
+                            <td>{{ $users->firstItem() + $index }}</td>
+                            <td class="fw-semibold text-dark">
+                                {{ $item->nama_lengkap }}
+                                @if($item->id === Auth::id())
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1">Akun Anda</span>
+                                @endif
                             </td>
-                            <td>{{ $user->email }}</td>
+                            <td>{{ $item->email }}</td>
                             <td>
-                                @if($roleName === 'admin')
+                                @if($isAdminRow)
                                     <span class="badge bg-danger-subtle text-danger border border-danger-subtle text-uppercase">Admin</span>
-                                @elseif($roleName === 'petugas')
-                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle text-uppercase">Petugas</span>
                                 @else
-                                    <span class="badge bg-secondary-subtle text-secondary border text-uppercase">Anggota</span>
+                                    <span class="badge bg-info-subtle text-info border border-info-subtle text-uppercase">Petugas</span>
                                 @endif
                             </td>
                             <td>
-                                @if($user->member)
-                                    <span class="font-monospace small">{{ $user->member->no_kartu_anggota }}</span>
-                                @else
-                                    <span class="text-muted small">-</span>
-                                @endif
-                            </td>
-                            <td>
-                                @if($user->status === 'active')
+                                @if($item->status === 'active')
                                     <span class="badge bg-success">Aktif</span>
-                                @elseif($user->status === 'suspended')
-                                    <span class="badge bg-danger">Ditangguhkan</span>
+                                @elseif($item->status === 'suspended')
+                                    <span class="badge bg-warning text-dark">Suspended</span>
                                 @else
-                                    <span class="badge bg-secondary">Tidak Aktif</span>
+                                    <span class="badge bg-secondary">Nonaktif</span>
                                 @endif
                             </td>
-                            <td class="text-end pe-3">
+                            <td class="text-end">
                                 <div class="d-inline-flex gap-1">
-                                    <a href="{{ route('users.edit', $user) }}"
+                                    <a href="{{ route('users.edit', $item) }}"
                                        class="btn btn-sm btn-outline-warning"
-                                       title="Edit Pengguna">
+                                       title="Edit Akun">
                                         <i class="bi bi-pencil-square"></i>
                                     </a>
-                                    @if(auth()->id() !== $user->id)
-                                        <form action="{{ route('users.destroy', $user) }}"
+                                    @if(!$isAdminRow && $item->id !== Auth::id())
+                                        <form action="{{ route('users.destroy', $item) }}"
                                               method="POST"
-                                              class="form-delete" data-confirm="Yakin ingin menghapus pengguna {{ $user->nama_lengkap }}?');">
+                                              class="form-delete"
+                                              data-confirm="Yakin ingin menghapus akun petugas {{ $item->nama_lengkap }}?">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Pengguna">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus Akun">
                                                 <i class="bi bi-trash"></i>
                                             </button>
                                         </form>
-                                    @else
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" disabled title="Akun sedang aktif">
-                                            <i class="bi bi-lock"></i>
-                                        </button>
                                     @endif
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center py-4 text-muted">
-                                Data pengguna tidak ditemukan.
-                            </td>
+                            <td colspan="6" class="text-center py-4 text-muted">Data akun tidak ditemukan.</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-    </div>
 
-    @if($users->hasPages())
-        <div class="card-footer bg-white py-3">
-            {{ $users->links('pagination::bootstrap-5') }}
-        </div>
-    @endif
+        @if($users->hasPages())
+            <div class="mt-3">{{ $users->links() }}</div>
+        @endif
+    </div>
 </div>
 @endsection
