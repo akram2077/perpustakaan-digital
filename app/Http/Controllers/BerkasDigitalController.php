@@ -47,18 +47,43 @@ class BerkasDigitalController extends Controller
 
     public function store(Request $request)
     {
+        $sumber = $request->input('sumber_digital', 'file');
+        $fileInputName = $request->hasFile('file_berkas') ? 'file_berkas' : ($request->hasFile('file') ? 'file' : 'file_berkas');
+
+        // Jika memilih input Tautan URL PDF
+        if ($sumber === 'url') {
+            $validated = $request->validate([
+                'book_id'    => ['required', 'integer', 'exists:books,id'],
+                'url_berkas' => ['required', 'url', 'max:500'],
+            ], [
+                'book_id.required'    => 'Judul buku wajib dipilih.',
+                'url_berkas.required' => 'Tautan URL PDF wajib diisi.',
+                'url_berkas.url'      => 'Format tautan URL tidak valid.',
+            ]);
+
+            BerkasDigital::create([
+                'book_id'       => $validated['book_id'],
+                'file_format'   => 'URL',
+                'file_size'     => null,
+                'lokasi_berkas' => $validated['url_berkas'],
+            ]);
+
+            return $this->redirectAfterAction($request, $validated['book_id'], 'Tautan berkas digital berhasil ditambahkan.');
+        }
+
+        // Jika memilih Unggah File Lokal (mendukung name="file_berkas" maupun name="file")
         $validated = $request->validate([
-            'book_id' => ['required', 'integer', 'exists:books,id'],
-            'file'    => ['required', 'file', 'mimes:pdf,epub,doc,docx', 'max:1048576'],
+            'book_id'      => ['required', 'integer', 'exists:books,id'],
+            $fileInputName => ['required', 'file', 'mimes:pdf,epub,doc,docx', 'max:1048576'],
         ], [
-            'book_id.required' => 'Judul buku wajib dipilih.',
-            'book_id.exists'   => 'Judul buku yang dipilih tidak valid.',
-            'file.required'    => 'File digital wajib diunggah.',
-            'file.mimes'       => 'Format berkas harus berupa PDF, EPUB, DOC, atau DOCX.',
-            'file.max'         => 'Ukuran berkas maksimal 1 GB.',
+            'book_id.required'          => 'Judul buku wajib dipilih.',
+            'book_id.exists'            => 'Judul buku yang dipilih tidak valid.',
+            $fileInputName . '.required' => 'File digital wajib diunggah.',
+            $fileInputName . '.mimes'    => 'Format berkas harus berupa PDF, EPUB, DOC, atau DOCX.',
+            $fileInputName . '.max'      => 'Ukuran berkas maksimal 1 GB.',
         ]);
 
-        $uploadedFile = $request->file('file');
+        $uploadedFile = $request->file($fileInputName);
         $path = $uploadedFile->store('ebooks', 'public');
 
         BerkasDigital::create([
@@ -68,9 +93,7 @@ class BerkasDigitalController extends Controller
             'lokasi_berkas' => $path,
         ]);
 
-        return redirect()
-            ->route('berkas-digital.index')
-            ->with('success', 'Berkas digital berhasil diunggah.');
+        return $this->redirectAfterAction($request, $validated['book_id'], 'Berkas digital berhasil diunggah.');
     }
 
     public function edit(BerkasDigital $berkasDigital)
@@ -82,28 +105,36 @@ class BerkasDigitalController extends Controller
 
     public function update(Request $request, BerkasDigital $berkasDigital)
     {
+        $fileInputName = $request->hasFile('file_berkas') ? 'file_berkas' : 'file';
+
         $validated = $request->validate([
-            'book_id' => ['required', 'integer', 'exists:books,id'],
-            'file'    => ['nullable', 'file', 'mimes:pdf,epub,doc,docx', 'max:1048576'],
+            'book_id'      => ['required', 'integer', 'exists:books,id'],
+            $fileInputName => ['nullable', 'file', 'mimes:pdf,epub,doc,docx', 'max:1048576'],
+            'url_berkas'   => ['nullable', 'url', 'max:500'],
         ], [
-            'book_id.required' => 'Judul buku wajib dipilih.',
-            'file.mimes'       => 'Format berkas harus berupa PDF, EPUB, DOC, atau DOCX.',
-            'file.max'         => 'Ukuran berkas maksimal 1 GB.',
+            'book_id.required'       => 'Judul buku wajib dipilih.',
+            $fileInputName . '.mimes' => 'Format berkas harus berupa PDF, EPUB, DOC, atau DOCX.',
+            $fileInputName . '.max'   => 'Ukuran berkas maksimal 1 GB.',
+            'url_berkas.url'         => 'Format tautan URL tidak valid.',
         ]);
 
         $lokasiBerkas = $berkasDigital->lokasi_berkas;
         $fileFormat   = $berkasDigital->file_format;
         $fileSize     = $berkasDigital->file_size;
 
-        if ($request->hasFile('file')) {
-            if (!empty($lokasiBerkas) && Storage::disk('public')->exists($lokasiBerkas)) {
-                Storage::disk('public')->delete($lokasiBerkas);
-            }
+        if ($request->hasFile($fileInputName)) {
+            $this->deleteLocalFileIfExists($lokasiBerkas);
 
-            $uploadedFile = $request->file('file');
+            $uploadedFile = $request->file($fileInputName);
             $lokasiBerkas = $uploadedFile->store('ebooks', 'public');
             $fileFormat   = strtoupper($uploadedFile->getClientOriginalExtension());
             $fileSize     = $uploadedFile->getSize();
+        } elseif (!empty($validated['url_berkas'])) {
+            $this->deleteLocalFileIfExists($lokasiBerkas);
+
+            $lokasiBerkas = $validated['url_berkas'];
+            $fileFormat   = 'URL';
+            $fileSize     = null;
         }
 
         $berkasDigital->update([
@@ -113,26 +144,24 @@ class BerkasDigitalController extends Controller
             'lokasi_berkas' => $lokasiBerkas,
         ]);
 
-        return redirect()
-            ->route('berkas-digital.index')
-            ->with('success', 'Data berkas digital berhasil diperbarui.');
+        return $this->redirectAfterAction($request, $validated['book_id'], 'Data berkas digital berhasil diperbarui.');
     }
 
-    public function destroy(BerkasDigital $berkasDigital)
+    public function destroy(Request $request, BerkasDigital $berkasDigital)
     {
-        if (!empty($berkasDigital->lokasi_berkas) && Storage::disk('public')->exists($berkasDigital->lokasi_berkas)) {
-            Storage::disk('public')->delete($berkasDigital->lokasi_berkas);
-        }
-
+        $bookId = $berkasDigital->book_id;
+        $this->deleteLocalFileIfExists($berkasDigital->lokasi_berkas);
         $berkasDigital->delete();
 
-        return redirect()
-            ->route('berkas-digital.index')
-            ->with('success', 'Berkas digital berhasil dihapus.');
+        return $this->redirectAfterAction($request, $bookId, 'Berkas digital berhasil dihapus.');
     }
 
     public function read(BerkasDigital $berkasDigital)
     {
+        if (Str::startsWith($berkasDigital->lokasi_berkas ?? '', ['http://', 'https://'])) {
+            return redirect()->away($berkasDigital->lokasi_berkas);
+        }
+
         if (empty($berkasDigital->lokasi_berkas) || !Storage::disk('public')->exists($berkasDigital->lokasi_berkas)) {
             return back()->with('error', 'Lokasi file kosong atau file fisik tidak ditemukan. Silakan edit dan unggah ulang berkas.');
         }
@@ -144,6 +173,10 @@ class BerkasDigitalController extends Controller
 
     public function download(BerkasDigital $berkasDigital)
     {
+        if (Str::startsWith($berkasDigital->lokasi_berkas ?? '', ['http://', 'https://'])) {
+            return redirect()->away($berkasDigital->lokasi_berkas);
+        }
+
         if (empty($berkasDigital->lokasi_berkas) || !Storage::disk('public')->exists($berkasDigital->lokasi_berkas)) {
             return back()->with('error', 'Lokasi file kosong atau file fisik tidak ditemukan. Silakan edit dan unggah ulang berkas.');
         }
@@ -154,5 +187,30 @@ class BerkasDigitalController extends Controller
         $downloadName = $judulSlug . '.' . $ext;
 
         return Storage::disk('public')->download($berkasDigital->lokasi_berkas, $downloadName);
+    }
+
+    private function deleteLocalFileIfExists(?string $path): void
+    {
+        if (
+            !empty($path) &&
+            !Str::startsWith($path, ['http://', 'https://']) &&
+            Storage::disk('public')->exists($path)
+        ) {
+            Storage::disk('public')->delete($path);
+        }
+    }
+
+    private function redirectAfterAction(Request $request, int $bookId, string $message)
+    {
+        // Jika aksi berasal dari halaman detail buku, kembali ke halaman detail buku
+        if (Str::contains((string) $request->headers->get('referer'), '/books/')) {
+            return redirect()
+                ->route('books.show', $bookId)
+                ->with('success', $message);
+        }
+
+        return redirect()
+            ->route('berkas-digital.index')
+            ->with('success', $message);
     }
 }

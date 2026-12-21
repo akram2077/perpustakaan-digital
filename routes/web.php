@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AnggotaPortalController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\AuthorController;
@@ -17,10 +18,8 @@ use App\Http\Controllers\PengembalianController;
 use App\Http\Controllers\PublisherController;
 use App\Http\Controllers\RakBookController;
 use App\Http\Controllers\TrashController;
-use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AccountController;
 
 // Redirect halaman awal sesuai role pengguna
 Route::get('/', function () {
@@ -51,6 +50,11 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
+    // Pengaturan Profil & Kata Sandi Akun Sendiri (Semua Role)
+    Route::get('/profil-akun', [AccountController::class, 'profile'])->name('account.profile');
+    Route::put('/profil-akun', [AccountController::class, 'updateProfile'])->name('account.profile.update');
+    Route::put('/profil-akun/password', [AccountController::class, 'updatePassword'])->name('account.password.update');
+
     // Dashboard (Jika anggota mengakses, otomatis diarahkan ke katalog)
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -74,7 +78,12 @@ Route::middleware('auth')->group(function () {
         Route::resource('publishers', PublisherController::class)->except(['show']);
         Route::resource('raks', RakBookController::class)->except(['show']);
         Route::resource('books', BookController::class);
+
+        // Hapus sekaligus eksemplar (harus sebelum resource exemplars)
+        Route::delete('/exemplars/bulk-destroy', [ExemplarBookController::class, 'bulkDestroy'])
+            ->name('exemplars.bulk-destroy');
         Route::resource('exemplars', ExemplarBookController::class)->except(['show']);
+
         Route::resource('members', MemberController::class);
         Route::resource('berkas-digital', BerkasDigitalController::class)->except(['show']);
 
@@ -87,20 +96,8 @@ Route::middleware('auth')->group(function () {
 
     // Route Administrasi Sistem & Laporan (Khusus Admin)
     Route::middleware('role:admin')->group(function () {
-        Route::resource('users', UserController::class)->except(['show']);
-        Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
-
-        Route::middleware(['auth'])->group(function () {
-    // Pengaturan Profil & Kata Sandi Akun Sendiri (Semua Role)
-    Route::get('/profil-akun', [AccountController::class, 'profile'])->name('account.profile');
-    Route::put('/profil-akun', [AccountController::class, 'updateProfile'])->name('account.profile.update');
-    Route::put('/profil-akun/password', [AccountController::class, 'updatePassword'])->name('account.password.update');
-
-    // Kelola Akun Admin & Petugas (Khusus Role Admin)
-    Route::middleware(['role:admin'])->group(function () {
         Route::resource('users', AccountController::class)->except(['show']);
-    });
-});
+        Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
 
         // Manajemen Data Terhapus (Soft Delete / Recycle Bin)
         Route::prefix('trash')->name('trash.')->group(function () {

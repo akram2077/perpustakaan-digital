@@ -93,20 +93,37 @@
 
 <!-- Daftar Eksemplar Fisik -->
 <div class="card border-0 shadow-sm mb-4">
-    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h6 class="fw-bold mb-0">
             <i class="bi bi-upc-scan me-2 text-primary"></i>Daftar Eksemplar Fisik ({{ $totalEksemplar }})
         </h6>
-        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalTambahEksemplar">
-            <i class="bi bi-plus-lg me-1"></i>Tambah Eksemplar
-        </button>
+        <div class="d-flex align-items-center gap-2">
+            <button type="button"
+                    id="btnHapusTerpilih"
+                    class="btn btn-sm btn-danger"
+                    disabled>
+                <i class="bi bi-trash me-1"></i>Hapus Terpilih (<span id="jumlahTerpilih">0</span>)
+            </button>
+            <button type="button"
+                    class="btn btn-sm btn-primary"
+                    data-bs-toggle="modal"
+                    data-bs-target="#modalTambahEksemplar">
+                <i class="bi bi-plus-lg me-1"></i>Tambah Eksemplar
+            </button>
+        </div>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th class="ps-3" style="width: 60px;">No</th>
+                        <th class="ps-3" style="width: 40px;">
+                            <input type="checkbox"
+                                   id="checkAllExemplars"
+                                   class="form-check-input"
+                                   title="Pilih Semua">
+                        </th>
+                        <th style="width: 55px;">No</th>
                         <th>Kode Eksemplar</th>
                         <th>Lokasi Rak</th>
                         <th>Kondisi</th>
@@ -122,7 +139,19 @@
                             $statusItem = strtolower($exemplar->status ?? '');
                         @endphp
                         <tr>
-                            <td class="ps-3">{{ $index + 1 }}</td>
+                            <td class="ps-3">
+                                @if(!in_array($statusItem, ['borrowed', 'dipinjam']))
+                                    <input type="checkbox"
+                                           class="form-check-input check-exemplar-item"
+                                           value="{{ $exemplar->id }}">
+                                @else
+                                    <input type="checkbox"
+                                           class="form-check-input"
+                                           disabled
+                                           title="Sedang dipinjam, tidak dapat dihapus">
+                                @endif
+                            </td>
+                            <td>{{ $index + 1 }}</td>
                             <td class="fw-semibold">
                                 <span class="badge bg-secondary-subtle text-dark border px-2 py-1 font-monospace">
                                     {{ $kodeItem }}
@@ -165,7 +194,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center py-4 text-muted">
+                            <td colspan="7" class="text-center py-4 text-muted">
                                 Belum ada eksemplar fisik yang terdaftar untuk buku ini. Klik <strong>+ Tambah Eksemplar</strong> untuk menambahkan.
                             </td>
                         </tr>
@@ -287,6 +316,19 @@
         </div>
     </div>
 </div>
+
+{{-- ===================================================================== --}}
+{{-- FORM TERSEMBUNYI UNTUK HAPUS SEKALIGUS EKSEMPLAR                      --}}
+{{-- ===================================================================== --}}
+<form id="formBulkDeleteExemplar"
+      action="{{ route('exemplars.bulk-destroy') }}"
+      method="POST"
+      class="d-none">
+    @csrf
+    @method('DELETE')
+    <input type="hidden" name="book_id" value="{{ $book->id }}">
+    <div id="bulkDeleteInputs"></div>
+</form>
 
 {{-- ===================================================================== --}}
 {{-- SEMUA MODAL DILETAKKAN DI LUAR TABEL AGAR TAMPILAN & FORM NORMAL      --}}
@@ -583,6 +625,7 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        // 1. Toggle Sumber Berkas Digital (File Lokal vs URL)
         const srcFile = document.getElementById('srcFile');
         const srcUrl = document.getElementById('srcUrl');
         const groupFile = document.getElementById('groupFileBerkas');
@@ -605,6 +648,86 @@
         if (srcFile && srcUrl) {
             srcFile.addEventListener('change', toggleDigitalSource);
             srcUrl.addEventListener('change', toggleDigitalSource);
+        }
+
+        // 2. Hapus Sekaligus (Bulk Delete) Eksemplar
+        const checkAll = document.getElementById('checkAllExemplars');
+        const btnHapus = document.getElementById('btnHapusTerpilih');
+        const jumlahSpan = document.getElementById('jumlahTerpilih');
+        const bulkForm = document.getElementById('formBulkDeleteExemplar');
+        const bulkInputs = document.getElementById('bulkDeleteInputs');
+
+        function getCheckboxes() {
+            return Array.from(document.querySelectorAll('.check-exemplar-item'));
+        }
+
+        function updateBulkUI() {
+            const checkboxes = getCheckboxes();
+            const checked = checkboxes.filter(cb => cb.checked);
+
+            if (jumlahSpan) jumlahSpan.textContent = checked.length;
+
+            if (btnHapus) {
+                btnHapus.disabled = checked.length === 0;
+            }
+
+            if (checkAll && checkboxes.length > 0) {
+                checkAll.checked = checked.length === checkboxes.length;
+                checkAll.indeterminate = checked.length > 0 && checked.length < checkboxes.length;
+            }
+        }
+
+        if (checkAll) {
+            checkAll.addEventListener('change', function () {
+                getCheckboxes().forEach(cb => {
+                    cb.checked = checkAll.checked;
+                });
+                updateBulkUI();
+            });
+        }
+
+        document.addEventListener('change', function (e) {
+            if (e.target.classList.contains('check-exemplar-item')) {
+                updateBulkUI();
+            }
+        });
+
+        if (btnHapus && bulkForm && bulkInputs) {
+            btnHapus.addEventListener('click', function () {
+                const checked = getCheckboxes().filter(cb => cb.checked);
+                if (checked.length === 0) return;
+
+                const confirmAction = () => {
+                    bulkInputs.innerHTML = '';
+                    checked.forEach(cb => {
+                        const input = document.createElement('input');
+                        input.type = 'hidden';
+                        input.name = 'exemplar_ids[]';
+                        input.value = cb.value;
+                        bulkInputs.appendChild(input);
+                    });
+                    bulkForm.submit();
+                };
+
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        title: 'Hapus Sekaligus?',
+                        text: 'Yakin ingin menghapus ' + checked.length + ' eksemplar yang dipilih?',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonColor: '#dc3545',
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: 'Ya, Hapus!',
+                        cancelButtonText: 'Batal'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            confirmAction();
+                        }
+                    });
+                } else if (confirm('Yakin ingin menghapus ' + checked.length + ' eksemplar yang dipilih?')) {
+                    confirmAction();
+                }
+            });
         }
     });
 </script>

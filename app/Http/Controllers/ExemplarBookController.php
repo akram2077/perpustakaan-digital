@@ -64,7 +64,37 @@ class ExemplarBookController extends Controller
             ->route('books.show', $exemplar->book_id)
             ->with('success', 'Data eksemplar (' . $exemplar->copy_code . ') berhasil diperbarui.');
     }
+public function bulkDestroy(Request $request)
+{
+    $validated = $request->validate([
+        'book_id'        => 'required|exists:books,id',
+        'exemplar_ids'   => 'required|array|min:1',
+        'exemplar_ids.*' => 'integer|exists:exemplar_book,id',
+    ], [
+        'exemplar_ids.required' => 'Pilih minimal satu eksemplar untuk dihapus.',
+        'exemplar_ids.min'      => 'Pilih minimal satu eksemplar untuk dihapus.',
+    ]);
 
+    $bookId = (int) $validated['book_id'];
+    $ids    = $validated['exemplar_ids'];
+
+    // Cegah penghapusan eksemplar yang sedang dipinjam
+    $deletedCount = ExemplarBook::where('book_id', $bookId)
+        ->whereIn('id', $ids)
+        ->whereNotIn('status', ['borrowed', 'dipinjam'])
+        ->delete();
+
+    $skippedCount = count($ids) - $deletedCount;
+
+    $message = $deletedCount . ' eksemplar buku berhasil dihapus.';
+    if ($skippedCount > 0) {
+        $message .= ' (' . $skippedCount . ' eksemplar dilewati karena sedang dipinjam).';
+    }
+
+    return redirect()
+        ->route('books.show', $bookId)
+        ->with($deletedCount > 0 ? 'success' : 'error', $message);
+}
     public function destroy(ExemplarBook $exemplar)
     {
         $bookId = $exemplar->book_id;
