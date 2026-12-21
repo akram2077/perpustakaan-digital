@@ -717,7 +717,7 @@
                         showCancelButton: true,
                         confirmButtonColor: '#dc3545',
                         cancelButtonColor: '#6c757d',
-                        confirmButtonText: 'Ya, Hapus!',
+                        confirmButtonText: 'Ya, Hapus!', 
                         cancelButtonText: 'Batal'
                     }).then((result) => {
                         if (result.isConfirmed) {

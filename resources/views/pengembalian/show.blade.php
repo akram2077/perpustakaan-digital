@@ -82,6 +82,12 @@
                     @foreach($pengembalian->detailPengembalian as $detail)
                         @php
                             $subtotalDenda = $detail->denda->sum('jumlah_denda');
+                            $kondisiRaw = $detail->kondisi_kembali
+                                ?? $detail->condition_on_return
+                                ?? $detail->return_condition
+                                ?? $detail->kondisi
+                                ?? '';
+                            $kondisi = strtolower(trim((string) $kondisiRaw));
                         @endphp
                         <tr>
                             <td class="ps-3 font-monospace fw-semibold">
@@ -89,12 +95,16 @@
                             </td>
                             <td>{{ $detail->exemplar->book->title ?? '-' }}</td>
                             <td>
-                                @if($detail->kondisi_kembali === 'baik')
+                                @if(in_array($kondisi, ['baik', 'good', 'normal', 'aman', 'available', 'tersedia', 'dikembalikan']))
                                     <span class="badge bg-success">Baik</span>
-                                @elseif($detail->kondisi_kembali === 'rusak')
+                                @elseif(in_array($kondisi, ['rusak', 'rusak_ringan', 'rusak ringan', 'rusak_berat', 'rusak berat', 'damaged', 'minor_damage', 'maintenance', 'perawatan']))
                                     <span class="badge bg-warning text-dark">Rusak</span>
-                                @else
+                                @elseif(in_array($kondisi, ['hilang', 'lost']))
                                     <span class="badge bg-danger">Hilang</span>
+                                @else
+                                    <span class="badge bg-success">
+                                        {{ $kondisiRaw !== '' ? ucfirst(str_replace('_', ' ', $kondisiRaw)) : 'Baik' }}
+                                    </span>
                                 @endif
                             </td>
                             <td>
