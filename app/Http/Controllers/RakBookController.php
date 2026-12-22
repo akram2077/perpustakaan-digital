@@ -32,27 +32,23 @@ class RakBookController extends Controller
     }
 
     public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'nama_rak'   => 'required|string|max:100',
-            'lokasi'     => 'nullable|string|max:100',
-            'keterangan' => 'nullable|string|max:500',
-        ], [
-            'nama_rak.required' => 'Nama rak wajib diisi.',
-            'nama_rak.max'      => 'Nama rak maksimal 100 karakter.',
-            'lokasi.max'        => 'Lokasi fisik maksimal 100 karakter.',
-            'keterangan.max'    => 'Keterangan maksimal 500 karakter.',
-        ]);
+{
+    $validated = $request->validate([
+        'nama_rak'   => 'required|string|max:100',
+        'lokasi'     => 'nullable|string|max:100',
+        'keterangan' => 'nullable|string|max:255',
+    ], [
+        'nama_rak.required' => 'Nama rak wajib diisi.',
+    ]);
 
-        $validated['kode_rak'] = RakBook::generateNextCode($validated['nama_rak']);
+    $validated['kode_rak'] = RakBook::generateKodeRak($validated['nama_rak']);
 
-        $rak = RakBook::create($validated);
+    RakBook::create($validated);
 
-        return redirect()
-            ->route('raks.index')
-            ->with('success', 'Rak buku berhasil ditambahkan dengan kode ' . $rak->kode_rak . '.');
-    }
-
+    return redirect()
+        ->route('raks.index')
+        ->with('success', 'Rak buku (' . $validated['kode_rak'] . ') berhasil ditambahkan.');
+}
     public function show(RakBook $rak)
     {
         return redirect()->route('raks.edit', $rak);

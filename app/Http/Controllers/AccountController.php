@@ -64,33 +64,26 @@ class AccountController extends Controller
         return back()->with('success', 'Kata sandi berhasil diubah.');
     }
 
-    public function index(Request $request)
-    {
-        $search = $request->input('search');
-        $roleFilter = $request->input('role');
+   public function index(Request $request)
+{
+    $search = $request->input('search');
 
-        $users = User::with('role')
-            ->whereHas('role', function ($q) {
-                $q->whereIn('name_role', ['admin', 'petugas']);
-            })
-            ->when($search, function ($query, $search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('nama_lengkap', 'like', "%{$search}%")
-                      ->orWhere('email', 'like', "%{$search}%");
-                });
-            })
-            ->when($roleFilter, function ($query, $roleFilter) {
-                $query->whereHas('role', function ($q) use ($roleFilter) {
-                    $q->where('name_role', $roleFilter);
-                });
-            })
-            ->orderBy('role_id')
-            ->orderBy('nama_lengkap')
-            ->paginate(10)
-            ->withQueryString();
+    $users = User::with('role')
+        ->whereHas('role', function ($q) {
+            $q->where('name_role', 'petugas');
+        })
+        ->when($search, function ($query, $search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_lengkap', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%");
+            });
+        })
+        ->orderBy('nama_lengkap')
+        ->paginate(10)
+        ->withQueryString();
 
-        return view('users.index', compact('users', 'search', 'roleFilter'));
-    }
+    return view('users.index', compact('users', 'search'));
+}
 
     public function create()
     {

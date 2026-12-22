@@ -19,8 +19,9 @@
                     @csrf
 
                     <div class="mb-3">
-                        <label class="form-label fw-medium">Nama Lengkap <span class="text-danger">*</span></label>
+                        <label for="nama_lengkap" class="form-label fw-medium">Nama Lengkap <span class="text-danger">*</span></label>
                         <input type="text"
+                               id="nama_lengkap"
                                name="nama_lengkap"
                                class="form-control @error('nama_lengkap') is-invalid @enderror"
                                value="{{ old('nama_lengkap') }}"
@@ -31,8 +32,9 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-medium">Alamat Email <span class="text-danger">*</span></label>
+                        <label for="email" class="form-label fw-medium">Alamat Email <span class="text-danger">*</span></label>
                         <input type="email"
+                               id="email"
                                name="email"
                                class="form-control @error('email') is-invalid @enderror"
                                value="{{ old('email') }}"
@@ -42,33 +44,23 @@
                         @enderror
                     </div>
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label class="form-label fw-medium">Peran Akun</label>
-                            <input type="text"
-                                   class="form-control bg-light fw-semibold text-primary"
-                                   value="Petugas"
-                                   readonly>
-                            <div class="form-text">Penambahan akun Admin hanya dilakukan melalui seeder.</div>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label fw-medium">Status Akun <span class="text-danger">*</span></label>
-                            <select name="status" class="form-select @error('status') is-invalid @enderror" required>
-                                <option value="active" {{ old('status', 'active') === 'active' ? 'selected' : '' }}>Aktif</option>
-                                <option value="inactive" {{ old('status') === 'inactive' ? 'selected' : '' }}>Nonaktif</option>
-                                <option value="suspended" {{ old('status') === 'suspended' ? 'selected' : '' }}>Suspended</option>
-                            </select>
-                            @error('status')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
+                    <div class="mb-3">
+                        <label for="status" class="form-label fw-medium">Status Akun <span class="text-danger">*</span></label>
+                        <select name="status" id="status" class="form-select @error('status') is-invalid @enderror" required>
+                            <option value="active" {{ old('status', 'active') === 'active' ? 'selected' : '' }}>Aktif</option>
+                            <option value="suspended" {{ old('status') === 'suspended' ? 'selected' : '' }}>Suspended</option>
+                            <option value="inactive" {{ old('status') === 'inactive' ? 'selected' : '' }}>Nonaktif</option>
+                        </select>
+                        @error('status')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
                     </div>
 
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
-                            <label class="form-label fw-medium">Kata Sandi <span class="text-danger">*</span></label>
+                            <label for="password" class="form-label fw-medium">Kata Sandi <span class="text-danger">*</span></label>
                             <input type="password"
+                                   id="password"
                                    name="password"
                                    class="form-control @error('password') is-invalid @enderror"
                                    placeholder="Minimal 6 karakter"
@@ -79,8 +71,9 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-medium">Konfirmasi Sandi <span class="text-danger">*</span></label>
+                            <label for="password_confirmation" class="form-label fw-medium">Konfirmasi Sandi <span class="text-danger">*</span></label>
                             <input type="password"
+                                   id="password_confirmation"
                                    name="password_confirmation"
                                    class="form-control"
                                    required>

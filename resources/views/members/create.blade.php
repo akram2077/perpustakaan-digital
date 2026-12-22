@@ -87,22 +87,22 @@
 
                     <h6 class="fw-bold text-primary text-uppercase small mb-3">2. Profil Keanggotaan Perpustakaan</h6>
                     <div class="row g-3 mb-4">
-                       <div class="col-md-4">
-    <label for="nomor_kartu" class="form-label fw-medium">
-        No Kartu Anggota <span class="text-danger">*</span>
-    </label>
-    <input type="text"
-           id="nomor_kartu"
-           name="nomor_kartu"
-           class="form-control bg-light fw-semibold text-primary @error('nomor_kartu') is-invalid @enderror"
-           value="{{ $nomorKartu ?? $noKartu ?? old('nomor_kartu') }}"
-           readonly>
-    <div class="form-text">Dibuat otomatis oleh sistem dan tidak dapat diubah.</div>
-    @error('nomor_kartu')
-        <div class="invalid-feedback">{{ $message }}</div>
-    @enderror
-</div>
-                        
+                        <div class="col-md-4">
+                            <label for="nomor_kartu" class="form-label fw-medium">
+                                No Kartu Anggota <span class="text-danger">*</span>
+                            </label>
+                            <input type="text"
+                                   id="nomor_kartu"
+                                   name="nomor_kartu"
+                                   class="form-control bg-light font-monospace fw-semibold text-primary @error('nomor_kartu') is-invalid @enderror"
+                                   value="{{ old('nomor_kartu', $noKartuOtomatis ?? $nomorKartu ?? $noKartu ?? '') }}"
+                                   readonly
+                                   tabindex="-1">
+                            <div class="form-text">Dibuat otomatis oleh sistem dan tidak dapat diubah.</div>
+                            @error('nomor_kartu')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
 
                         <div class="col-md-4">
                             <label for="no_telepon" class="form-label fw-medium">No Telepon / WA</label>

@@ -46,12 +46,12 @@ class MemberController extends Controller
         return view('members.index', compact('members', 'search', 'status'));
     }
 
-    public function create()
-    {
-        $suggestedCardNumber = $this->generateNextCardNumber();
+   public function create()
+{
+    $noKartuOtomatis = Member::generateNoKartu();
 
-        return view('members.create', compact('suggestedCardNumber'));
-    }
+    return view('members.create', compact('noKartuOtomatis'));
+}
 
     public function store(Request $request)
     {
