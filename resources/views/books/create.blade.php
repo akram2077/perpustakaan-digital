@@ -48,20 +48,22 @@
                 </div>
 
                 <!-- Penerbit -->
-                <div class="col-md-4">
-                    <label for="publisher_id" class="form-label fw-medium">Penerbit <span class="text-danger">*</span></label>
-                    <select class="form-select @error('publisher_id') is-invalid @enderror" id="publisher_id" name="publisher_id" required>
-                        <option value="">-- Pilih Penerbit --</option>
-                        @foreach($publishers as $publisher)
-                            <option value="{{ $publisher->id }}" {{ old('publisher_id') == $publisher->id ? 'selected' : '' }}>
-                                {{ $publisher->nama_penerbit }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('publisher_id')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
+                <div class="col-md-3">
+    <label for="publisher_id" class="form-label fw-medium">Penerbit</label>
+    <select name="publisher_id"
+            id="publisher_id"
+            class="form-select @error('publisher_id') is-invalid @enderror">
+        <option value="">-- Pilih Penerbit --</option>
+        @foreach($publishers as $publisher)
+            <option value="{{ $publisher->id }}" {{ old('publisher_id') == $publisher->id ? 'selected' : '' }}>
+                {{ $publisher->nama_penerbit }}
+            </option>
+        @endforeach
+    </select>
+    @error('publisher_id')
+        <div class="invalid-feedback">{{ $message }}</div>
+    @enderror
+</div>
 
                 <!-- Tahun Terbit -->
                 <div class="col-md-2">

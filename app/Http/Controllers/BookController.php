@@ -6,6 +6,7 @@ use App\Models\Author;
 use App\Models\Book;
 use App\Models\Category;
 use App\Models\Publisher;
+use App\Models\RakBook;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -64,32 +65,30 @@ class BookController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'publisher_id'     => ['required', 'integer', 'exists:publisher,id'],
+            'publisher_id'     => ['nullable', 'integer', 'exists:publisher,id'],
             'title'            => ['required', 'string', 'max:200'],
             'isbn'             => ['nullable', 'string', 'max:20'],
             'publication_year' => ['nullable', 'integer', 'digits:4', 'min:1901', 'max:' . (date('Y') + 1)],
             'description'      => ['nullable', 'string'],
-            'jumlah_halaman'   => ['required', 'integer', 'min:1'],
+            'jumlah_halaman'   => ['nullable', 'integer', 'min:1'],
             'cover_image'      => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'bahasa'           => ['required', Rule::in(['Indonesia', 'Inggris', 'Lainnya'])],
             'edisi'            => ['nullable', 'string', 'max:50'],
-            'authors'          => ['required', 'array', 'min:1'],
+            'authors'          => ['nullable', 'array'],
             'authors.*'        => ['integer', 'exists:authors,id'],
             'categories'       => ['required', 'array', 'min:1'],
             'categories.*'     => ['integer', 'exists:categories,id'],
         ], [
-            'publisher_id.required'   => 'Penerbit wajib dipilih.',
+            'publisher_id.exists'     => 'Penerbit yang dipilih tidak valid.',
             'title.required'          => 'Judul buku wajib diisi.',
             'title.max'               => 'Judul buku maksimal 200 karakter.',
             'isbn.max'                => 'ISBN maksimal 20 karakter.',
             'publication_year.digits' => 'Tahun terbit harus terdiri dari 4 digit angka.',
-            'jumlah_halaman.required' => 'Jumlah halaman wajib diisi.',
             'jumlah_halaman.min'      => 'Jumlah halaman minimal 1 halaman.',
             'cover_image.image'       => 'File sampul harus berupa gambar.',
             'cover_image.mimes'       => 'Format gambar sampul harus JPG, JPEG, PNG, atau WEBP.',
             'cover_image.max'         => 'Ukuran gambar sampul maksimal 2 MB.',
             'bahasa.required'         => 'Bahasa buku wajib dipilih.',
-            'authors.required'        => 'Minimal pilih satu penulis.',
             'categories.required'     => 'Minimal pilih satu kategori.',
         ]);
 
@@ -100,12 +99,12 @@ class BookController extends Controller
             }
 
             $book = Book::create([
-                'publisher_id'     => $validated['publisher_id'],
+                'publisher_id'     => $validated['publisher_id'] ?? null,
                 'title'            => $validated['title'],
                 'isbn'             => $validated['isbn'] ?? null,
                 'publication_year' => $validated['publication_year'] ?? null,
                 'description'      => $validated['description'] ?? null,
-                'jumlah_halaman'   => $validated['jumlah_halaman'],
+                'jumlah_halaman'   => $validated['jumlah_halaman'] ?? null,
                 'cover_image'      => $coverPath,
                 'bahasa'           => $validated['bahasa'],
                 'edisi'            => $validated['edisi'] ?? null,
@@ -113,7 +112,7 @@ class BookController extends Controller
                 'stok_tersedia'    => 0,
             ]);
 
-            $book->authors()->sync($validated['authors']);
+            $book->authors()->sync($validated['authors'] ?? []);
             $book->categories()->sync($validated['categories']);
         });
 
@@ -122,20 +121,20 @@ class BookController extends Controller
             ->with('success', 'Data buku berhasil ditambahkan. Silakan tambahkan eksemplar fisik atau berkas digital.');
     }
 
-   public function show(Book $book)
-{
-    $book->load([
-        'publisher',
-        'authors',
-        'categories',
-        'exemplars.rak',
-        'berkasDigital',
-    ]);
+    public function show(Book $book)
+    {
+        $book->load([
+            'publisher',
+            'authors',
+            'categories',
+            'exemplars.rak',
+            'berkasDigital',
+        ]);
 
-    $raks = \App\Models\RakBook::orderBy('kode_rak')->get();
+        $raks = RakBook::orderBy('kode_rak')->get();
 
-    return view('books.show', compact('book', 'raks'));
-}
+        return view('books.show', compact('book', 'raks'));
+    }
 
     public function edit(Book $book)
     {
@@ -156,37 +155,34 @@ class BookController extends Controller
             'selectedCategories'
         ));
     }
-    
 
     public function update(Request $request, Book $book)
     {
         $validated = $request->validate([
-            'publisher_id'     => ['required', 'integer', 'exists:publisher,id'],
+            'publisher_id'     => ['nullable', 'integer', 'exists:publisher,id'],
             'title'            => ['required', 'string', 'max:200'],
             'isbn'             => ['nullable', 'string', 'max:20'],
             'publication_year' => ['nullable', 'integer', 'digits:4', 'min:1901', 'max:' . (date('Y') + 1)],
             'description'      => ['nullable', 'string'],
-            'jumlah_halaman'   => ['required', 'integer', 'min:1'],
+            'jumlah_halaman'   => ['nullable', 'integer', 'min:1'],
             'cover_image'      => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'bahasa'           => ['required', Rule::in(['Indonesia', 'Inggris', 'Lainnya'])],
             'edisi'            => ['nullable', 'string', 'max:50'],
-            'authors'          => ['required', 'array', 'min:1'],
+            'authors'          => ['nullable', 'array'],
             'authors.*'        => ['integer', 'exists:authors,id'],
             'categories'       => ['required', 'array', 'min:1'],
             'categories.*'     => ['integer', 'exists:categories,id'],
         ], [
-            'publisher_id.required'   => 'Penerbit wajib dipilih.',
+            'publisher_id.exists'     => 'Penerbit yang dipilih tidak valid.',
             'title.required'          => 'Judul buku wajib diisi.',
             'title.max'               => 'Judul buku maksimal 200 karakter.',
             'isbn.max'                => 'ISBN maksimal 20 karakter.',
             'publication_year.digits' => 'Tahun terbit harus terdiri dari 4 digit angka.',
-            'jumlah_halaman.required' => 'Jumlah halaman wajib diisi.',
             'jumlah_halaman.min'      => 'Jumlah halaman minimal 1 halaman.',
             'cover_image.image'       => 'File sampul harus berupa gambar.',
             'cover_image.mimes'       => 'Format gambar sampul harus JPG, JPEG, PNG, atau WEBP.',
             'cover_image.max'         => 'Ukuran gambar sampul maksimal 2 MB.',
             'bahasa.required'         => 'Bahasa buku wajib dipilih.',
-            'authors.required'        => 'Minimal pilih satu penulis.',
             'categories.required'     => 'Minimal pilih satu kategori.',
         ]);
 
@@ -201,18 +197,18 @@ class BookController extends Controller
             }
 
             $book->update([
-                'publisher_id'     => $validated['publisher_id'],
+                'publisher_id'     => $validated['publisher_id'] ?? null,
                 'title'            => $validated['title'],
                 'isbn'             => $validated['isbn'] ?? null,
                 'publication_year' => $validated['publication_year'] ?? null,
                 'description'      => $validated['description'] ?? null,
-                'jumlah_halaman'   => $validated['jumlah_halaman'],
+                'jumlah_halaman'   => $validated['jumlah_halaman'] ?? null,
                 'cover_image'      => $coverPath,
                 'bahasa'           => $validated['bahasa'],
                 'edisi'            => $validated['edisi'] ?? null,
             ]);
 
-            $book->authors()->sync($validated['authors']);
+            $book->authors()->sync($validated['authors'] ?? []);
             $book->categories()->sync($validated['categories']);
         });
 
