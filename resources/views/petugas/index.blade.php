@@ -1,20 +1,20 @@
 @extends('layouts.app')
 
-@section('title', 'Kelola Akun Petugas')
+@section('title', 'Kelola Petugas')
 @section('page-icon', 'bi-shield-lock')
-@section('page-title', 'Kelola Akun Petugas')
+@section('page-title', 'Kelola Petugas')
 
 @section('content')
 <div class="card border-0 shadow-sm">
     <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h6 class="fw-bold mb-0"><i class="bi bi-people me-2 text-primary"></i>Daftar Akun Petugas</h6>
-        <a href="{{ route('users.create') }}" class="btn btn-sm btn-primary">
+        <h6 class="fw-bold mb-0"><i class="bi bi-people me-2 text-primary"></i>Daftar Petugas</h6>
+        <a href="{{ route('petugas.create') }}" class="btn btn-sm btn-primary">
             <i class="bi bi-plus-lg me-1"></i>Tambah Petugas
         </a>
     </div>
 
     <div class="card-body">
-        <form action="{{ route('users.index') }}" method="GET" class="row g-2 mb-3">
+        <form action="{{ route('petugas.index') }}" method="GET" class="row g-2 mb-3">
             <div class="col-md-5">
                 <input type="text"
                        name="search"
@@ -27,7 +27,7 @@
                     <i class="bi bi-search me-1"></i>Cari
                 </button>
                 @if($search)
-                    <a href="{{ route('users.index') }}" class="btn btn-outline-secondary">Reset</a>
+                    <a href="{{ route('petugas.index') }}" class="btn btn-outline-secondary">Reset</a>
                 @endif
             </div>
         </form>
@@ -44,15 +44,9 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($users as $index => $item)
-                        @php
-                            $isAdminRow = ($item->role->name_role ?? '') === 'admin';
-                        @endphp
-                        @if($isAdminRow)
-                            @continue
-                        @endif
+                    @forelse($petugas as $index => $item)
                         <tr>
-                            <td>{{ $users->firstItem() + $index }}</td>
+                            <td>{{ $petugas->firstItem() + $index }}</td>
                             <td class="fw-semibold text-dark">
                                 {{ $item->nama_lengkap }}
                             </td>
@@ -68,13 +62,13 @@
                             </td>
                             <td class="text-end">
                                 <div class="d-inline-flex gap-1">
-                                    <a href="{{ route('users.edit', $item) }}"
+                                    <a href="{{ route('petugas.edit', $item) }}"
                                        class="btn btn-sm btn-outline-warning"
                                        title="Edit Akun">
                                         <i class="bi bi-pencil-square"></i>
                                     </a>
                                     @if($item->id !== Auth::id())
-                                        <form action="{{ route('users.destroy', $item) }}"
+                                        <form action="{{ route('petugas.destroy', $item) }}"
                                               method="POST"
                                               class="form-delete"
                                               data-confirm="Yakin ingin menghapus akun petugas {{ $item->nama_lengkap }}?">
@@ -97,8 +91,8 @@
             </table>
         </div>
 
-        @if($users->hasPages())
-            <div class="mt-3">{{ $users->links() }}</div>
+        @if($petugas->hasPages())
+            <div class="mt-3">{{ $petugas->links() }}</div>
         @endif
     </div>
 </div>

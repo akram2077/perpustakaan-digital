@@ -23,52 +23,52 @@
                         <div class="col-md-6">
                             <label for="nama_lengkap" class="form-label fw-medium">Nama Lengkap <span class="text-danger">*</span></label>
                             <input type="text"
-                                   class="form-control @error('nama_lengkap') is-invalid @enderror"
-                                   id="nama_lengkap"
-                                   name="nama_lengkap"
-                                   value="{{ old('nama_lengkap', $member->user->nama_lengkap ?? '') }}"
-                                   maxlength="100"
-                                   required>
+                                class="form-control @error('nama_lengkap') is-invalid @enderror"
+                                id="nama_lengkap"
+                                name="nama_lengkap"
+                                value="{{ old('nama_lengkap', $member->user->nama_lengkap ?? '') }}"
+                                maxlength="100"
+                                required>
                             @error('nama_lengkap')
-                                <div class="invalid-feedback">{{ $message }}</div>
+                            <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
 
                         <div class="col-md-6">
                             <label for="email" class="form-label fw-medium">Alamat Email <span class="text-danger">*</span></label>
                             <input type="email"
-                                   class="form-control @error('email') is-invalid @enderror"
-                                   id="email"
-                                   name="email"
-                                   value="{{ old('email', $member->user->email ?? '') }}"
-                                   maxlength="100"
-                                   required>
+                                class="form-control @error('email') is-invalid @enderror"
+                                id="email"
+                                name="email"
+                                value="{{ old('email', $member->user->email ?? '') }}"
+                                maxlength="100"
+                                required>
                             @error('email')
-                                <div class="invalid-feedback">{{ $message }}</div>
+                            <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
 
                         <div class="col-md-4">
                             <label for="password" class="form-label fw-medium">Kata Sandi Baru</label>
                             <input type="password"
-                                   class="form-control @error('password') is-invalid @enderror"
-                                   id="password"
-                                   name="password"
-                                   minlength="6"
-                                   placeholder="Kosongkan jika tetap">
+                                class="form-control @error('password') is-invalid @enderror"
+                                id="password"
+                                name="password"
+                                minlength="6"
+                                placeholder="Kosongkan jika tetap">
                             @error('password')
-                                <div class="invalid-feedback">{{ $message }}</div>
+                            <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
 
                         <div class="col-md-4">
                             <label for="password_confirmation" class="form-label fw-medium">Konfirmasi Sandi Baru</label>
                             <input type="password"
-                                   class="form-control"
-                                   id="password_confirmation"
-                                   name="password_confirmation"
-                                   minlength="6"
-                                   placeholder="Ulangi sandi baru">
+                                class="form-control"
+                                id="password_confirmation"
+                                name="password_confirmation"
+                                minlength="6"
+                                placeholder="Ulangi sandi baru">
                         </div>
 
                         <div class="col-md-4">
@@ -80,7 +80,7 @@
                                 <option value="suspended" {{ $currentStatus === 'suspended' ? 'selected' : '' }}>Ditangguhkan (Suspended)</option>
                             </select>
                             @error('status')
-                                <div class="invalid-feedback">{{ $message }}</div>
+                            <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
                     </div>
@@ -90,54 +90,53 @@
                     <h6 class="fw-bold text-primary text-uppercase small mb-3">2. Profil Keanggotaan Perpustakaan</h6>
                     <div class="row g-3 mb-4">
                         <div class="col-md-4">
-    <label for="nomor_kartu" class="form-label fw-medium">
-        No Kartu Anggota <span class="text-danger">*</span>
-    </label>
-    <input type="text"
-           id="nomor_kartu"
-           name="nomor_kartu"
-           class="form-control bg-light fw-semibold text-muted"
-           value="{{ $member->nomor_kartu ?? $anggota->nomor_kartu }}"
-           readonly>
-    <div class="form-text">No kartu anggota bersifat permanen.</div>
-</div>
+                            <label for="no_kartu_anggota" class="form-label fw-medium">
+                                No Kartu Anggota <span class="text-danger">*</span>
+                            </label>
+                            <input type="text"
+                                id="no_kartu_anggota"
+                                name="no_kartu_anggota"
+                                class="form-control bg-light fw-semibold text-muted"
+                                value="{{ $member->no_kartu_anggota ?? $member->no_kartu_anggota }}"
+                                readonly>
+                        </div>
 
                         <div class="col-md-4">
                             <label for="no_telepon" class="form-label fw-medium">No Telepon / WA</label>
                             <input type="text"
-                                   class="form-control @error('no_telepon') is-invalid @enderror"
-                                   id="no_telepon"
-                                   name="no_telepon"
-                                   value="{{ old('no_telepon', $member->no_telepon) }}"
-                                   maxlength="20">
+                                class="form-control @error('no_telepon') is-invalid @enderror"
+                                id="no_telepon"
+                                name="no_telepon"
+                                value="{{ old('no_telepon', $member->no_telepon) }}"
+                                maxlength="20">
                             @error('no_telepon')
-                                <div class="invalid-feedback">{{ $message }}</div>
+                            <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
 
                         <div class="col-md-4">
                             <label for="maksimal_peminjaman" class="form-label fw-medium">Maksimal Pinjam <span class="text-danger">*</span></label>
                             <input type="number"
-                                   class="form-control @error('maksimal_peminjaman') is-invalid @enderror"
-                                   id="maksimal_peminjaman"
-                                   name="maksimal_peminjaman"
-                                   value="{{ old('maksimal_peminjaman', $member->maksimal_peminjaman) }}"
-                                   min="1"
-                                   max="20"
-                                   required>
+                                class="form-control @error('maksimal_peminjaman') is-invalid @enderror"
+                                id="maksimal_peminjaman"
+                                name="maksimal_peminjaman"
+                                value="{{ old('maksimal_peminjaman', $member->maksimal_peminjaman) }}"
+                                min="1"
+                                max="20"
+                                required>
                             @error('maksimal_peminjaman')
-                                <div class="invalid-feedback">{{ $message }}</div>
+                            <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
 
                         <div class="col-12">
                             <label for="alamat" class="form-label fw-medium">Alamat Lengkap</label>
                             <textarea class="form-control @error('alamat') is-invalid @enderror"
-                                      id="alamat"
-                                      name="alamat"
-                                      rows="3">{{ old('alamat', $member->alamat) }}</textarea>
+                                id="alamat"
+                                name="alamat"
+                                rows="3">{{ old('alamat', $member->alamat) }}</textarea>
                             @error('alamat')
-                                <div class="invalid-feedback">{{ $message }}</div>
+                            <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
                     </div>

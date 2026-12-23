@@ -36,14 +36,6 @@
                             <span>Profil &amp; Keamanan Akun</span>
                         </a>
                     </li>
-                    @if(Auth::user()->role && Auth::user()->role->name_role === 'admin')
-                        <li>
-                            <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{{ route('users.index') }}">
-                                <i class="bi bi-shield-lock text-primary"></i>
-                                <span>Kelola Akun Admin/Petugas</span>
-                            </a>
-                        </li>
-                    @endif
                     <li><hr class="dropdown-divider"></li>
                     <li>
                         <form action="{{ route('logout') }}" method="POST" class="form-logout">

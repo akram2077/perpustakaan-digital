@@ -18,14 +18,6 @@
                     @method('PUT')
 
                     <div class="mb-3">
-                        <label class="form-label fw-medium">Peran / Hak Akses</label>
-                        <input type="text"
-                               class="form-control bg-light fw-semibold text-uppercase text-primary"
-                               value="{{ $user->role->name_role ?? '-' }}"
-                               readonly>
-                    </div>
-
-                    <div class="mb-3">
                         <label for="nama_lengkap" class="form-label fw-medium">
                             Nama Lengkap <span class="text-danger">*</span>
                         </label>
