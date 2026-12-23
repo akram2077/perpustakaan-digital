@@ -48,8 +48,8 @@
 
                 <!-- Penerbit -->
                 <div class="col-md-4">
-                    <label for="publisher_id" class="form-label fw-medium">Penerbit <span class="text-danger">*</span></label>
-                    <select class="form-select @error('publisher_id') is-invalid @enderror" id="publisher_id" name="publisher_id" required>
+                    <label for="publisher_id" class="form-label fw-medium">Penerbit</label>
+                    <select class="form-select @error('publisher_id') is-invalid @enderror" id="publisher_id" name="publisher_id">
                         <option value="">-- Pilih Penerbit --</option>
                         @foreach($publishers as $publisher)
                             <option value="{{ $publisher->id }}"
@@ -80,14 +80,14 @@
 
                 <!-- Jumlah Halaman -->
                 <div class="col-md-2">
-                    <label for="jumlah_halaman" class="form-label fw-medium">Halaman <span class="text-danger">*</span></label>
+                    <label for="jumlah_halaman" class="form-label fw-medium">Halaman</label>
                     <input type="number"
                            class="form-control @error('jumlah_halaman') is-invalid @enderror"
                            id="jumlah_halaman"
                            name="jumlah_halaman"
                            value="{{ old('jumlah_halaman', $book->jumlah_halaman) }}"
                            min="1"
-                           required>
+                           placeholder="Opsional">
                     @error('jumlah_halaman')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
@@ -124,13 +124,12 @@
 
                 <!-- Penulis -->
                 <div class="col-md-6">
-                    <label for="authors" class="form-label fw-medium">Penulis <span class="text-danger">*</span></label>
+                    <label for="authors" class="form-label fw-medium">Penulis</label>
                     <select class="form-select @error('authors') is-invalid @enderror"
                             id="authors"
                             name="authors[]"
                             multiple
-                            size="5"
-                            required>
+                            size="5">
                         @foreach($authors as $author)
                             <option value="{{ $author->id }}"
                                 {{ in_array($author->id, old('authors', $selectedAuthors)) ? 'selected' : '' }}>
@@ -201,46 +200,6 @@
                     @endif
                 </div>
             </div>
-
-            <!-- Pilihan Penulis -->
-<div class="mb-3">
-    <label for="authors" class="form-label">Penulis</label>
-    <select name="authors[]"
-            id="authors"
-            multiple
-            data-placeholder="Cari dan pilih penulis..."
-            class="form-select select-search @error('authors') is-invalid @enderror">
-        @foreach($authors as $author)
-            <option value="{{ $author->id }}"
-                {{ in_array($author->id, old('authors', $selectedAuthors ?? [])) ? 'selected' : '' }}>
-                {{ $author->nama_penulis }}
-            </option>
-        @endforeach
-    </select>
-    @error('authors')
-        <div class="invalid-feedback d-block">{{ $message }}</div>
-    @enderror
-</div>
-
-<!-- Pilihan Kategori -->
-<div class="mb-3">
-    <label for="categories" class="form-label">Kategori</label>
-    <select name="categories[]"
-            id="categories"
-            multiple
-            data-placeholder="Cari dan pilih kategori..."
-            class="form-select select-search @error('categories') is-invalid @enderror">
-        @foreach($categories as $category)
-            <option value="{{ $category->id }}"
-                {{ in_array($category->id, old('categories', $selectedCategories ?? [])) ? 'selected' : '' }}>
-                {{ $category->nama_kategori }}
-            </option>
-        @endforeach
-    </select>
-    @error('categories')
-        <div class="invalid-feedback d-block">{{ $message }}</div>
-    @enderror
-</div>
 
             <div class="d-flex justify-content-end gap-2 mt-4">
                 <a href="{{ route('books.index') }}" class="btn btn-light border">Batal</a>

@@ -30,7 +30,7 @@
                                maxlength="100"
                                placeholder="Contoh: Novel, Komputer & Teknologi"
                                required>
-                        <div class="form-text">Kode rak (misal: RAK-N01) akan dibuat otomatis dari huruf awal nama rak setelah disimpan.</div>
+                      
                         @error('nama_rak')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
