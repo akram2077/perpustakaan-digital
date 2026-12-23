@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AnggotaPortalController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\AuthorController;
@@ -15,6 +14,8 @@ use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\PeminjamanController;
 use App\Http\Controllers\PengembalianController;
+use App\Http\Controllers\PetugasController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublisherController;
 use App\Http\Controllers\RakBookController;
 use App\Http\Controllers\TrashController;
@@ -51,9 +52,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
     // Pengaturan Profil & Kata Sandi Akun Sendiri (Semua Role)
-    Route::get('/profil-akun', [AccountController::class, 'profile'])->name('account.profile');
-    Route::put('/profil-akun', [AccountController::class, 'updateProfile'])->name('account.profile.update');
-    Route::put('/profil-akun/password', [AccountController::class, 'updatePassword'])->name('account.password.update');
+    Route::get('/profil-akun', [ProfileController::class, 'profile'])->name('account.profile');
+    Route::put('/profil-akun', [ProfileController::class, 'updateProfile'])->name('account.profile.update');
+    Route::put('/profil-akun/password', [ProfileController::class, 'updatePassword'])->name('account.password.update');
 
     // Dashboard (Jika anggota mengakses, otomatis diarahkan ke katalog)
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -96,7 +97,7 @@ Route::middleware('auth')->group(function () {
 
     // Route Administrasi Sistem & Laporan (Khusus Admin)
     Route::middleware('role:admin')->group(function () {
-        Route::resource('users', AccountController::class)->except(['show']);
+        Route::resource('petugas', PetugasController::class)->except(['show'])->parameters(['petugas' => 'petugas']);
         Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
 
         // Manajemen Data Terhapus (Soft Delete / Recycle Bin)

@@ -87,6 +87,14 @@
                     </a>
                 </li>
 
+                <li class="nav-item">
+                    <a href="{{ Route::has('petugas.index') ? route('petugas.index') : '#' }}"
+                       class="nav-link {{ request()->routeIs('petugas.*') ? 'active' : '' }}">
+                        <i class="bi bi-person-gear"></i>
+                        <span>Data Petugas</span>
+                    </a>
+                </li>
+
                 <!-- Sirkulasi & Transaksi (Admin & Petugas) -->
                 <li class="sidebar-heading">Sirkulasi &amp; Transaksi</li>
                 <li class="nav-item">
@@ -115,13 +123,6 @@
          <!-- Administrasi Sistem (Khusus Admin) -->
             @if($userRole === 'admin')
                 <li class="sidebar-heading">Administrasi Sistem</li>
-                <li class="nav-item">
-                    <a href="{{ Route::has('users.index') ? route('users.index') : '#' }}"
-                       class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
-                        <i class="bi bi-person-gear"></i>
-                        <span>Manajemen Pengguna</span>
-                    </a>
-                </li>
                 <li class="nav-item">
                     <a href="{{ Route::has('laporan.index') ? route('laporan.index') : '#' }}"
                        class="nav-link {{ request()->routeIs('laporan.*') ? 'active' : '' }}">

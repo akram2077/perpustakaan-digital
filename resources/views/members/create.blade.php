@@ -98,7 +98,6 @@
                                    value="{{ old('nomor_kartu', $noKartuOtomatis ?? $nomorKartu ?? $noKartu ?? '') }}"
                                    readonly
                                    tabindex="-1">
-                            <div class="form-text">Dibuat otomatis oleh sistem dan tidak dapat diubah.</div>
                             @error('nomor_kartu')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
