@@ -11,9 +11,92 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Http;
 
 class BookController extends Controller
 {
+    public function lookupGoogleBooks(Request $request)
+{
+    $query = trim((string) $request->input('q', ''));
+    if ($query === '') {
+        return response()->json(['message' => 'Masukkan ISBN atau judul buku.'], 422);
+    }
+
+    // Jika input berupa angka/tanda hubung (pola ISBN), cari berdasarkan ISBN
+    $cleaned = preg_replace('/[^0-9Xx]/', '', $query);
+    $searchQuery = (strlen($cleaned) === 10 || strlen($cleaned) === 13)
+        ? 'isbn:' . $cleaned
+        : $query;
+
+    $params = [
+        'q' => $searchQuery,
+        'maxResults' => 5,
+    ];
+
+    $apiKey = config('services.google_books.key');
+    if (!empty($apiKey)) {
+        $params['key'] = $apiKey;
+    }
+
+    try {
+        $response = Http::timeout(10)
+            ->get('https://www.googleapis.com/books/v1/volumes', $params);
+    } catch (\Throwable $e) {
+        return response()->json([
+            'message' => 'Gagal terhubung ke Google Books API. Pastikan koneksi internet aktif.',
+        ], 500);
+    }
+
+    if (!$response->successful()) {
+        return response()->json([
+            'message' => 'Google Books API sedang tidak dapat diakses.',
+        ], 502);
+    }
+
+    $items = $response->json('items') ?? [];
+    if (empty($items)) {
+        return response()->json(['message' => 'Buku tidak ditemukan di Google Books.'], 404);
+    }
+
+    $volume = $items[0]['volumeInfo'] ?? [];
+
+    // Ambil ISBN-13 (fallback ke ISBN-10)
+    $isbn = '';
+    foreach ($volume['industryIdentifiers'] ?? [] as $identifier) {
+        if (($identifier['type'] ?? '') === 'ISBN_13') {
+            $isbn = $identifier['identifier'];
+            break;
+        }
+        if (($identifier['type'] ?? '') === 'ISBN_10' && $isbn === '') {
+            $isbn = $identifier['identifier'];
+        }
+    }
+
+    // Ambil 4 digit tahun terbit
+    $year = '';
+    if (!empty($volume['publishedDate']) && preg_match('/\d{4}/', $volume['publishedDate'], $m)) {
+        $year = $m[0];
+    }
+
+    // Petakan bahasa ke opsi dropdown Anda
+    $langCode = strtolower($volume['language'] ?? '');
+    $bahasa = match ($langCode) {
+        'id' => 'Indonesia',
+        'en' => 'Inggris',
+        default => 'Lainnya',
+    };
+
+    return response()->json([
+        'title'            => $volume['title'] ?? '',
+        'isbn'             => $isbn,
+        'publication_year' => $year,
+        'jumlah_halaman'   => $volume['pageCount'] ?? '',
+        'description'      => $volume['description'] ?? '',
+        'bahasa'           => $bahasa,
+        'publisher_name'   => $volume['publisher'] ?? '',
+        'authors_text'     => implode(', ', $volume['authors'] ?? []),
+    ]);
+}
     public function index(Request $request)
     {
         $search = $request->input('search');

@@ -14,13 +14,13 @@ class User extends Authenticatable
     protected $table = 'users';
 
     protected $fillable = [
-        'role_id',
-        'nama_lengkap',
-        'email',
-        'password',
-        'status',
-    ];
-
+    'role_id',
+    'nama_lengkap',
+    'email',
+    'google_id',
+    'password',
+    'status',
+];
     protected $hidden = [
         'password',
     ];

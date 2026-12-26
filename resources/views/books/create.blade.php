@@ -14,6 +14,21 @@
     <div class="card-body p-4">
         <form action="{{ route('books.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
+            <div class="border rounded bg-light p-3 mb-4">
+    <label for="googleBookQuery" class="form-label fw-semibold small mb-2">
+        <i class="bi bi-google me-1 text-primary"></i>Isi Otomatis dari Google Books (Opsional)
+    </label>
+    <div class="input-group">
+        <input type="text"
+               id="googleBookQuery"
+               class="form-control"
+               placeholder="Ketik ISBN (contoh: 9786020332956) atau judul buku...">
+        <button type="button" id="btnCariGoogleBook" class="btn btn-outline-primary">
+            <i class="bi bi-search me-1"></i>Cari &amp; Isi Otomatis
+        </button>
+    </div>
+    <div id="googleBookStatus" class="form-text mt-1"></div>
+</div>
 
             <div class="row g-3">
                 <!-- Judul Buku -->
@@ -211,4 +226,67 @@
         </form>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const btnCari = document.getElementById('btnCariGoogleBook');
+    const inputQuery = document.getElementById('googleBookQuery');
+    const statusText = document.getElementById('googleBookStatus');
+
+    if (!btnCari || !inputQuery) return;
+
+    async function fetchGoogleBook() {
+        const q = inputQuery.value.trim();
+        if (!q) {
+            statusText.className = 'form-text mt-1 text-danger';
+            statusText.textContent = 'Ketik ISBN atau judul buku terlebih dahulu.';
+            return;
+        }
+
+        btnCari.disabled = true;
+        statusText.className = 'form-text mt-1 text-muted';
+        statusText.textContent = 'Mencari data buku di Google Books...';
+
+        try {
+            const url = `{{ route('books.google-lookup') }}?q=${encodeURIComponent(q)}`;
+            const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+            const data = await res.json();
+
+            if (!res.ok) {
+                statusText.className = 'form-text mt-1 text-danger';
+                statusText.textContent = data.message || 'Buku tidak ditemukan.';
+                return;
+            }
+
+            if (data.title) document.getElementById('title').value = data.title;
+            if (data.isbn) document.getElementById('isbn').value = data.isbn;
+            if (data.publication_year) document.getElementById('publication_year').value = data.publication_year;
+            if (data.jumlah_halaman) document.getElementById('jumlah_halaman').value = data.jumlah_halaman;
+            if (data.description) document.getElementById('description').value = data.description;
+            if (data.bahasa) document.getElementById('bahasa').value = data.bahasa;
+
+            let infoTambahan = [];
+            if (data.publisher_name) infoTambahan.push('Penerbit: ' + data.publisher_name);
+            if (data.authors_text) infoTambahan.push('Penulis: ' + data.authors_text);
+
+            statusText.className = 'form-text mt-1 text-success';
+            statusText.textContent = 'Data buku berhasil diisi otomatis.' +
+                (infoTambahan.length ? ' (Info referensi — ' + infoTambahan.join(' | ') + ')' : '');
+        } catch (err) {
+            statusText.className = 'form-text mt-1 text-danger';
+            statusText.textContent = 'Terjadi kesalahan saat menghubungi server.';
+        } finally {
+            btnCari.disabled = false;
+        }
+    }
+
+    btnCari.addEventListener('click', fetchGoogleBook);
+    inputQuery.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            fetchGoogleBook();
+        }
+    });
+});
+</script>
 @endsection

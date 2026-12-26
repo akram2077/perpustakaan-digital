@@ -1,5 +1,5 @@
 <?php
-
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\AnggotaPortalController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\AuthorController;
@@ -41,7 +41,8 @@ Route::middleware('guest')->group(function () {
     // Halaman Login Khusus Anggota (Utama)
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'login'])->name('login.post');
-
+Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('google.login');
+Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('google.callback');
     // Halaman Login Khusus Petugas & Admin
     Route::get('/login/staff', [LoginController::class, 'showStaffLoginForm'])->name('login.staff');
     Route::post('/login/staff', [LoginController::class, 'loginStaff'])->name('login.staff.post');
@@ -78,6 +79,10 @@ Route::middleware('auth')->group(function () {
         Route::resource('authors', AuthorController::class)->except(['show']);
         Route::resource('publishers', PublisherController::class)->except(['show']);
         Route::resource('raks', RakBookController::class)->except(['show']);
+
+        // Lookup Google Books API (harus sebelum resource books)
+        Route::get('/books/google-lookup', [BookController::class, 'lookupGoogleBooks'])
+            ->name('books.google-lookup');
         Route::resource('books', BookController::class);
 
         // Hapus sekaligus eksemplar (harus sebelum resource exemplars)

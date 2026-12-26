@@ -14,7 +14,7 @@
                     <i class="bi bi-arrow-left me-1"></i>Kembali
                 </a>
             </div>
-            <div class="card-body p-4">
+            <div class="card-body p-4"> 
                 <form action="{{ route('raks.store') }}" method="POST" novalidate>
                     @csrf
 
